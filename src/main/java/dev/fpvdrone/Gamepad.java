@@ -9,14 +9,14 @@ import org.lwjgl.sdl.SDLStdinc;
 final class Gamepad {
     private static final float DEADZONE = 0.12f;
 
-    static float throttle, yaw, pitch, roll;   // 0..1 и -1..1
+    static float throttle, pitch, roll;   // 0..1 и -1..1
     private static long handle;
     private static boolean initialized, broken;
     private static long nextSearch;
     private static final boolean[] held = new boolean[32];
 
     static void update() {
-        throttle = yaw = pitch = roll = 0;
+        throttle = pitch = roll = 0;
         if (broken) return;
         try {
             if (!initialized) {
@@ -40,7 +40,6 @@ final class Gamepad {
             float stick = Math.max(0, -axis(SDLGamepad.SDL_GAMEPAD_AXIS_LEFTY));
             throttle = Math.max(trigger, stick);
             // знаки как у клавиш: плюс это влево и назад
-            yaw = -axis(SDLGamepad.SDL_GAMEPAD_AXIS_LEFTX);
             roll = -axis(SDLGamepad.SDL_GAMEPAD_AXIS_RIGHTX);
             pitch = axis(SDLGamepad.SDL_GAMEPAD_AXIS_RIGHTY);
         } catch (Throwable e) {

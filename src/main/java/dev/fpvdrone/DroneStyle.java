@@ -49,6 +49,17 @@ public final class DroneStyle {
         current = current & ~(15 << (part * 4)) | value << (part * 4);
     }
 
+    // старший свободный бит: дрон не разбивается (столкновения остаются)
+    private static final int NO_CRASH = 1 << 28;
+
+    static boolean crashes() {
+        return (current & NO_CRASH) == 0;
+    }
+
+    static void toggleCrashes() {
+        current ^= NO_CRASH;
+    }
+
     private static Path file() {
         return FabricLoader.getInstance().getConfigDir().resolve("fpvdrone.txt");
     }

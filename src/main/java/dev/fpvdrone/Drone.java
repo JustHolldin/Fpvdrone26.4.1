@@ -100,7 +100,7 @@ public final class Drone {
             float blend = Math.min(1, dt / RATE_RESPONSE);
             float pitchInput = clamp(axis(FpvDroneClient.pitchBack, FpvDroneClient.pitchForward) + Gamepad.pitch);
             float rollInput = clamp(axis(FpvDroneClient.rollLeft, FpvDroneClient.rollRight) + Gamepad.roll);
-            float yawInput = clamp(axis(o.keyLeft, o.keyRight) + Gamepad.yaw);
+            float yawInput = axis(o.keyLeft, o.keyRight);
             pitchRate += (pitchInput * PITCH_RATE - pitchRate) * blend;
             rollRate += (rollInput * ROLL_RATE - rollRate) * blend;
             yawRate += (yawInput * YAW_RATE - yawRate) * blend;
@@ -167,7 +167,7 @@ public final class Drone {
                 rot.slerp(level, Math.min(1, 6 * dt));
             }
         }
-        if (impact > CRASH_SPEED) {
+        if (impact > CRASH_SPEED && DroneStyle.crashes()) {
             crashed = true;
             throttle = 0;
         }
