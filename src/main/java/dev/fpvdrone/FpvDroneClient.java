@@ -48,7 +48,7 @@ public final class FpvDroneClient implements ClientModInitializer {
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath("fpvdrone", "osd"),
-                (graphics, delta) -> Osd.draw(graphics));
+                graphics -> Osd.draw(graphics));
 
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
             Minecraft mc = Minecraft.getInstance();
