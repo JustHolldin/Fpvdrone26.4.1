@@ -1,0 +1,12 @@
+{
+  "key.category.fpvdrone.main": "FPV дрон",
+  "key.fpvdrone.toggle": "Дрон вкл/выкл",
+  "key.fpvdrone.reset": "Вернуть дрон к игроку",
+  "key.fpvdrone.pitch_forward": "Наклон вперёд",
+  "key.fpvdrone.pitch_back": "Наклон назад",
+  "key.fpvdrone.roll_left": "Крен влево",
+  "key.fpvdrone.roll_right": "Крен вправо",
+  "key.fpvdrone.tilt_up": "Камера выше",
+  "key.fpvdrone.tilt_down": "Камера ниже",
+  "key.fpvdrone.customize": "Настройка дрона"
+}

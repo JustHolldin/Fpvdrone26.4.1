@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "fpvdrone",
+  "version": "1.6.0",
+  "name": "FPV Drone Camera",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.fpvdrone.FpvDrone"
+    ],
+    "client": [
+      "dev.fpvdrone.FpvDroneClient"
+    ]
+  },
+  "mixins": [
+    "fpvdrone.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "fabric-api": "*",
+    "java": ">=25"
+  }
+}

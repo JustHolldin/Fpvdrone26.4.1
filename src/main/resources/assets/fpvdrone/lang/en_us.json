@@ -1,0 +1,12 @@
+{
+  "key.category.fpvdrone.main": "FPV Drone",
+  "key.fpvdrone.toggle": "Drone on/off",
+  "key.fpvdrone.reset": "Reset drone",
+  "key.fpvdrone.pitch_forward": "Pitch forward",
+  "key.fpvdrone.pitch_back": "Pitch back",
+  "key.fpvdrone.roll_left": "Roll left",
+  "key.fpvdrone.roll_right": "Roll right",
+  "key.fpvdrone.tilt_up": "Camera tilt up",
+  "key.fpvdrone.tilt_down": "Camera tilt down",
+  "key.fpvdrone.customize": "Customize drone"
+}
