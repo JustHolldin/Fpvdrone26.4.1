@@ -11,10 +11,10 @@ import org.joml.Vector3f;
 /** Состояние и физика дрона. Оси корпуса: -Z вперёд, +X вправо, +Y вверх. */
 public final class Drone {
     // ---- настройки ----
-    static final float GRAVITY = 9.81f;        // блоков/с^2
-    static final float MAX_THRUST = 40f;       // тяговооружённость около 4:1
-    static final float DRAG_QUAD = 0.04f;      // сопротивление ~ v^2
-    static final float DRAG_LIN = 0.15f;
+    static final float GRAVITY = 16f;          // блоков/с^2, больше земной: дрон ощущается тяжёлым
+    static final float MAX_THRUST = 34f;       // тяговооружённость около 2:1
+    static final float DRAG_QUAD = 0.025f;      // сопротивление ~ v^2
+    static final float DRAG_LIN = 0.1f;
     static float cameraTilt = 25f;             // наклон камеры вверх, градусы (Z / C)
     static final int[] FPV_FOV = {100, 110, 95}; // угол обзора: микро, стандарт, экшн
     static long startNanos;
@@ -22,11 +22,10 @@ public final class Drone {
     static final float[] BATTERY_SECONDS = {7 * 60, 15 * 60, 11 * 60};
     static float charge = 1f;                  // 0..1
     private static int previousFov;
-    static final float PITCH_RATE = 300f;      // градусы/с
-    static final float ROLL_RATE = 360f;       // градусы/с
-    static final float YAW_RATE = 200f;        // градусы/с
-    static final float RATE_RESPONSE = 0.08f;  // инерция вращения, с
-    static final float THROTTLE_RATE = 0.6f;
+    static final float PITCH_RATE = 220f;      // градусы/с
+    static final float ROLL_RATE = 260f;       // градусы/с
+    static final float YAW_RATE = 150f;        // градусы/с
+    static final float RATE_RESPONSE = 0.18f;  // инерция вращения, с
     static final float CRASH_SPEED = 14f;
 
     private static final float HX = 0.25f, HY = 0.12f;
@@ -97,32 +96,30 @@ public final class Drone {
     private static void simulate(Minecraft mc, float dt) {
         var o = mc.options;
         if (!crashed) {
-            if (o.keyUp.isDown()) throttle += THROTTLE_RATE * dt;
-            if (o.keyDown.isDown()) throttle -= THROTTLE_RATE * dt;
-            throttle = Math.max(0, Math.min(1, throttle));
-
             // acro: стрелки задают скорость вращения, угол сам не выравнивается
             float blend = Math.min(1, dt / RATE_RESPONSE);
-            pitchRate += (axis(FpvDroneClient.pitchBack, FpvDroneClient.pitchForward) * PITCH_RATE - pitchRate) * blend;
-            rollRate += (axis(FpvDroneClient.rollLeft, FpvDroneClient.rollRight) * ROLL_RATE - rollRate) * blend;
-            yawRate += (axis(o.keyLeft, o.keyRight) * YAW_RATE - yawRate) * blend;
+            float pitchInput = clamp(axis(FpvDroneClient.pitchBack, FpvDroneClient.pitchForward) + Gamepad.pitch);
+            float rollInput = clamp(axis(FpvDroneClient.rollLeft, FpvDroneClient.rollRight) + Gamepad.roll);
+            float yawInput = clamp(axis(o.keyLeft, o.keyRight) + Gamepad.yaw);
+            pitchRate += (pitchInput * PITCH_RATE - pitchRate) * blend;
+            rollRate += (rollInput * ROLL_RATE - rollRate) * blend;
+            yawRate += (yawInput * YAW_RATE - yawRate) * blend;
             rot.rotateX((float) Math.toRadians(pitchRate * dt));
             rot.rotateZ((float) Math.toRadians(rollRate * dt));
             rot.rotateY((float) Math.toRadians(yawRate * dt));
         }
 
+        throttle = o.keyUp.isDown() ? 1f : Gamepad.throttle;
         float target = throttle;
-        if (o.keyJump.isDown()) target = 1;   // резкий газ
-        if (o.keyShift.isDown()) target = 0;  // сброс газа
         if (crashed || charge <= 0) target = 0;
 
         if (!crashed) {
-            // на висении (25% газа) расход 1x, на полном газу 2.5x
-            float load = 0.5f + 2f * motor;
+            // на висении (около половины газа) расход 1x, на полном 1.8x
+            float load = 0.3f + 1.5f * motor;
             float capacity = BATTERY_SECONDS[DroneStyle.get(DroneStyle.current, DroneStyle.BATTERY)];
             charge = Math.max(0, charge - load * dt / capacity);
         }
-        motor += (target - motor) * Math.min(1, dt / 0.05f); // инерция моторов
+        motor += (target - motor) * Math.min(1, dt / 0.12f); // инерция моторов
 
         Vector3f acc = rot.transform(new Vector3f(0, 1, 0)).mul(motor * MAX_THRUST);
         acc.y -= GRAVITY;
@@ -135,6 +132,10 @@ public final class Drone {
 
     private static float axis(KeyMapping positive, KeyMapping negative) {
         return (positive.isDown() ? 1 : 0) - (negative.isDown() ? 1 : 0);
+    }
+
+    private static float clamp(float v) {
+        return Math.max(-1, Math.min(1, v));
     }
 
     private static void move(Minecraft mc, float dt) {

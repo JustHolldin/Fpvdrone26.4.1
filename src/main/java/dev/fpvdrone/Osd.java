@@ -73,11 +73,11 @@ final class Osd {
         if (camera == 2) return;
         boolean cheap = camera == 0;
 
-        g.fill(0, 0, w, h, cheap ? 0x30708070 : 0x14808890);          // блёклые цвета
+        g.fill(0, 0, w, h, cheap ? 0x50708070 : 0x28808890);          // блёклые цвета
         for (int y = 0; y < h; y += cheap ? 2 : 3) {                  // строки развёртки
-            g.fill(0, y, w, y + 1, cheap ? 0x30000000 : 0x18000000);
+            g.fill(0, y, w, y + 1, cheap ? 0x50000000 : 0x30000000);
         }
-        int grain = cheap ? 450 : 120;                                // зерно
+        int grain = cheap ? 900 : 350;                                // зерно
         for (int i = 0; i < grain; i++) {
             int x = NOISE.nextInt(Math.max(1, w)), y = NOISE.nextInt(Math.max(1, h));
             int color = NOISE.nextBoolean() ? 0x50FFFFFF : 0x50000000;

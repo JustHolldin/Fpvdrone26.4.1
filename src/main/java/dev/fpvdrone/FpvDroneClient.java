@@ -5,6 +5,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import org.lwjgl.sdl.SDLGamepad;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -43,6 +45,10 @@ public final class FpvDroneClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(this::sendState);
         ClientPlayNetworking.registerGlobalReceiver(DroneS2C.TYPE,
                 (payload, context) -> RemoteDrones.accept(payload));
+
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
+                Identifier.fromNamespaceAndPath("fpvdrone", "osd"),
+                (graphics, delta) -> Osd.draw(graphics));
 
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
             Minecraft mc = Minecraft.getInstance();
@@ -92,6 +98,17 @@ public final class FpvDroneClient implements ClientModInitializer {
             RemoteDrones.ALL.clear();
         }
         RemoteDrones.removeStale();
+        Gamepad.update();
+        boolean padToggle = Gamepad.pressed(SDLGamepad.SDL_GAMEPAD_BUTTON_NORTH);
+        boolean padReset = Gamepad.pressed(SDLGamepad.SDL_GAMEPAD_BUTTON_EAST);
+        boolean padUp = Gamepad.pressed(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_UP);
+        boolean padDown = Gamepad.pressed(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+        if (mc.gui.screen() == null) {
+            if (padToggle) Drone.toggle(mc);
+            if (padReset && Drone.active) Drone.reset(mc);
+            if (padUp && Drone.active) Drone.cameraTilt = Math.min(60, Drone.cameraTilt + 5);
+            if (padDown && Drone.active) Drone.cameraTilt = Math.max(0, Drone.cameraTilt - 5);
+        }
         while (toggle.consumeClick()) Drone.toggle(mc);
         while (reset.consumeClick()) if (Drone.active) Drone.reset(mc);
 
