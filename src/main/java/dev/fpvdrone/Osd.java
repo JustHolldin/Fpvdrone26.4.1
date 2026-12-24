@@ -51,7 +51,7 @@ final class Osd {
         g.text(mc.font, "SIG " + signal + "%", l, 8, signal < 25 ? RED : WHITE);
         g.text(mc.font, String.format("TIME %02d:%02d", sec / 60, sec % 60), r, 8, WHITE);
         int battery = (int) Math.ceil(Drone.charge * 100);
-        g.text(mc.font, "BAT " + battery + "%", l, 20, battery <= 20 ? RED : WHITE);
+        g.text(mc.font, (Drone.type() == DroneStyle.ROCKET ? "FUEL " : "BAT ") + battery + "%", l, 20, battery <= 20 ? RED : WHITE);
         g.text(mc.font, "DIST " + Math.round(dist) + " m", r, 20, WHITE);
 
         g.text(mc.font, "SPD " + Math.round(Drone.vel.length() * 3.6f) + " km/h", l, b, WHITE);
@@ -60,11 +60,14 @@ final class Osd {
         g.text(mc.font, "V/S " + String.format("%+.1f", Drone.vel.y), r, b + 12, WHITE);
 
         g.text(mc.font, "PIT " + pitch + "°  ROL " + roll + "°", cx - 45, b, WHITE);
-        g.text(mc.font, "CAM " + Math.round(Drone.cameraTilt) + "°", cx - 18, b + 12, WHITE);
+        g.text(mc.font, "CAM " + Math.round(Drone.tilt()) + "°", cx - 18, b + 12, WHITE);
 
         if (Drone.crashed) g.text(mc.font, "CRASH! [B]", cx - 28, cy - 24, RED);
-        else if (Drone.charge <= 0) g.text(mc.font, "BATTERY EMPTY [B]", cx - 46, cy - 24, RED);
-        else if (battery <= 20) g.text(mc.font, "LOW BATTERY", cx - 32, cy - 24, RED);
+        else if (!Drone.launched) g.text(mc.font, "W - ЗАПУСК", cx - 28, cy - 24, WHITE);
+        else if (Drone.charge <= 0) {
+            g.text(mc.font, (Drone.type() == DroneStyle.ROCKET ? "FUEL" : "BATTERY") + " EMPTY [B]", cx - 46, cy - 24, RED);
+        }
+        else if (battery <= 20) g.text(mc.font, Drone.type() == DroneStyle.ROCKET ? "LOW FUEL" : "LOW BATTERY", cx - 32, cy - 24, RED);
         else if (signal < 25) g.text(mc.font, "LOW SIGNAL", cx - 30, cy - 24, RED);
     }
 

@@ -28,6 +28,15 @@ public final class Drone {
     static final float RATE_RESPONSE = 0.18f;  // инерция вращения, с
     static final float CRASH_SPEED = 14f;
 
+    // ---- планеры ----
+    static final float WING_LIFT = 0.35f;      // подъёмная сила крыла
+    static final float WING_INCIDENCE = 0.1f;  // горизонтальный полёт примерно на 21 блоке/с
+    static final float MOTOR_THRUST = 9f;      // максимум около 30 блоков/с
+    static final float ROCKET_THRUST = 35f;    // около 60 блоков/с
+    static final float ROCKET_SECONDS = 10f;   // запас топлива
+    static final float LAUNCH_SPEED = 22f;
+    static boolean launched;                   // планер ждёт запуска по W
+
     private static final float HX = 0.25f, HY = 0.12f;
 
     public static boolean active;
@@ -75,6 +84,11 @@ public final class Drone {
         pitchRate = rollRate = yawRate = 0;
         crashed = false;
         charge = 1f;
+        launched = type() == DroneStyle.QUAD;
+        if (!launched) {
+            Vec3 above = eye.add(0, 1.2, 0);
+            if (free(mc, above.x, above.y, above.z)) pos = above;
+        }
         lastNanos = System.nanoTime();
     }
 
@@ -110,24 +124,72 @@ public final class Drone {
         }
 
         throttle = o.keyUp.isDown() ? 1f : Gamepad.throttle;
+        int type = type();
+        if (!launched) {
+            if (throttle < 0.2f) return; // можно прицелиться стрелками
+            launched = true;
+            vel.set(rot.transform(new Vector3f(0, 0, -1)).mul(LAUNCH_SPEED));
+        }
+        if (type == DroneStyle.ROCKET && charge <= 0) throttle = 0;
         float target = throttle;
         if (crashed || charge <= 0) target = 0;
 
         if (!crashed) {
             // на висении (около половины газа) расход 1x, на полном 1.8x
-            float load = 0.3f + 1.5f * motor;
-            float capacity = BATTERY_SECONDS[DroneStyle.get(DroneStyle.current, DroneStyle.BATTERY)];
+            float load = type == DroneStyle.ROCKET ? motor : 0.3f + 1.5f * motor;
+            float capacity = type == DroneStyle.ROCKET ? ROCKET_SECONDS
+                    : BATTERY_SECONDS[DroneStyle.get(DroneStyle.current, DroneStyle.BATTERY)];
             charge = Math.max(0, charge - load * dt / capacity);
         }
         motor += (target - motor) * Math.min(1, dt / 0.12f); // инерция моторов
 
-        Vector3f acc = rot.transform(new Vector3f(0, 1, 0)).mul(motor * MAX_THRUST);
+        Vector3f acc = type == DroneStyle.QUAD ? quadForces() : planeForces(type, dt);
         acc.y -= GRAVITY;
-        float drag = DRAG_LIN + DRAG_QUAD * vel.length();
-        acc.sub(new Vector3f(vel).mul(drag));
         vel.add(acc.mul(dt));
 
         move(mc, dt);
+    }
+
+    private static Vector3f quadForces() {
+        Vector3f acc = rot.transform(new Vector3f(0, 1, 0)).mul(motor * MAX_THRUST);
+        return acc.sub(new Vector3f(vel).mul(DRAG_LIN + DRAG_QUAD * vel.length()));
+    }
+
+    private static Vector3f planeForces(int type, float dt) {
+        // скорость в осях корпуса
+        Vector3f local = rot.conjugate(new Quaternionf()).transform(new Vector3f(vel));
+        float forward = Math.max(0, -local.z);
+
+        // крыло тянет вдоль "верха" корпуса, на малой скорости почти не держит (сваливание)
+        float lift = WING_LIFT * forward * (-local.y + WING_INCIDENCE * forward);
+        lift = Math.max(-45f, Math.min(45f, lift));
+        float thrust = motor * (type == DroneStyle.ROCKET ? ROCKET_THRUST : MOTOR_THRUST);
+        Vector3f acc = rot.transform(new Vector3f(-local.x * 2.5f, lift, -thrust));
+        acc.sub(new Vector3f(vel).mul(0.05f + 0.008f * vel.length()));
+
+        // хвост разворачивает нос по направлению полёта
+        if (!crashed && forward > 2) {
+            float follow = Math.min(1, forward / 20f) * dt;
+            rot.rotateX((float) Math.atan2(local.y, forward) * 1.5f * follow);
+            rot.rotateY((float) -Math.atan2(local.x, forward) * 2f * follow);
+        } else if (!crashed && vel.lengthSquared() > 1) {
+            // свалились: нос падает вниз
+            Vector3f nose = rot.transform(new Vector3f(0, 0, -1));
+            if (nose.y > -0.9f) {
+                Vector3f axis = nose.cross(new Vector3f(0, -1, 0), new Vector3f()).normalize();
+                rot.premul(new Quaternionf().rotationAxis(1.5f * dt, axis.x, axis.y, axis.z));
+            }
+        }
+        return acc;
+    }
+
+    static int type() {
+        return DroneStyle.type(DroneStyle.current);
+    }
+
+    /** У планеров камера смотрит прямо, у квадрика наклонена вверх. */
+    static float tilt() {
+        return type() == DroneStyle.QUAD ? cameraTilt : 0;
     }
 
     private static float axis(KeyMapping positive, KeyMapping negative) {
@@ -157,11 +219,11 @@ public final class Drone {
         else { impact = Math.max(impact, Math.abs(vel.z)); vel.z *= -0.25f; }
 
         if (ground) {
-            float friction = Math.max(0, 1 - 8 * dt);
+            float friction = Math.max(0, 1 - (type() == DroneStyle.QUAD ? 8 : 1.5f) * dt);
             vel.x *= friction;
             vel.z *= friction;
             // на земле с малым газом дрон ложится ровно
-            if (motor < 0.3f && !crashed) {
+            if (motor < 0.3f && !crashed && type() == DroneStyle.QUAD) {
                 Vector3f f = rot.transform(new Vector3f(0, 0, -1));
                 Quaternionf level = new Quaternionf().rotationY((float) Math.atan2(-f.x, -f.z));
                 rot.slerp(level, Math.min(1, 6 * dt));
@@ -197,6 +259,6 @@ public final class Drone {
     }
 
     public static Quaternionf cameraRotation() {
-        return new Quaternionf(rot).rotateX((float) Math.toRadians(cameraTilt));
+        return new Quaternionf(rot).rotateX((float) Math.toRadians(tilt()));
     }
 }

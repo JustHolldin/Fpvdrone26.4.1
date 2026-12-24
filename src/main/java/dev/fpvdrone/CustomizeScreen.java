@@ -20,20 +20,28 @@ final class CustomizeScreen extends Screen {
 
     @Override
     protected void init() {
-        int y = Math.max(4, height / 2 - 104);
+        int y = Math.max(2, height / 2 - 112);
+        addRenderableWidget(Button.builder(typeLabel(), button -> {
+            DroneStyle.nextType();
+            button.setMessage(typeLabel());
+        }).bounds(8, y, 150, 20).build());
         for (int i = 0; i < DroneStyle.TITLES.length; i++) {
             int part = i;
             addRenderableWidget(Button.builder(label(part), button -> {
                 DroneStyle.next(part);
                 button.setMessage(label(part));
-            }).bounds(8, y + i * 23, 150, 20).build());
+            }).bounds(8, y + (i + 1) * 22, 150, 20).build());
         }
         addRenderableWidget(Button.builder(crashLabel(), button -> {
             DroneStyle.toggleCrashes();
             button.setMessage(crashLabel());
-        }).bounds(8, y + DroneStyle.TITLES.length * 23, 150, 20).build());
+        }).bounds(8, y + (DroneStyle.TITLES.length + 1) * 22, 150, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Готово"), button -> onClose())
-                .bounds(8, y + (DroneStyle.TITLES.length + 1) * 23 + 4, 150, 20).build());
+                .bounds(8, y + (DroneStyle.TITLES.length + 2) * 22, 150, 20).build());
+    }
+
+    private static Component typeLabel() {
+        return Component.literal("Тип: " + DroneStyle.TYPES[DroneStyle.type(DroneStyle.current)]);
     }
 
     private static Component crashLabel() {

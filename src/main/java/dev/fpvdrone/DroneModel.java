@@ -5,13 +5,18 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** Квадрокоптер из параллелепипедов. -Z перед, +Y верх. */
+/** Квадрокоптер и планеры из параллелепипедов. -Z перед, +Y верх. */
 final class DroneModel {
     private static final int[][] FACES = {
             {0, 1, 3, 2}, {4, 6, 7, 5}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 5, 7, 3}};
     private static final float[] SHADE = {0.7f, 0.7f, 0.5f, 1.0f, 0.8f, 0.8f};
 
-    static void draw(PoseStack.Pose pose, VertexConsumer out, float spin, float light, int style) {
+    static void draw(PoseStack.Pose pose, VertexConsumer out, float spin, float light, int style, float throttle) {
+        int kind = DroneStyle.type(style);
+        if (kind != DroneStyle.QUAD) {
+            plane(pose, out, spin, light, style, kind == DroneStyle.ROCKET, throttle);
+            return;
+        }
         int frame = DroneStyle.color(style, DroneStyle.FRAME);
         box(pose, out, new Matrix4f(), 0.16f, 0.05f, 0.24f, frame, light);
         battery(pose, out, light, style);
@@ -43,6 +48,36 @@ final class DroneModel {
                         box(pose, out, ring, 0.076f, 0.03f, 0.012f, color, light);
                     }
                 }
+            }
+        }
+    }
+
+    private static void plane(PoseStack.Pose pose, VertexConsumer out, float spin, float light,
+                              int style, boolean rocket, float throttle) {
+        int body = DroneStyle.color(style, DroneStyle.FRAME);
+        int wing = DroneStyle.color(style, DroneStyle.FRONT);
+        int tail = DroneStyle.color(style, DroneStyle.REAR);
+        // фюзеляж, нос, крылья, хвост
+        box(pose, out, new Matrix4f(), 0.09f, 0.09f, 0.56f, body, light);
+        box(pose, out, new Matrix4f().translate(0, 0, -0.31f), 0.06f, 0.06f, 0.07f, 0x101020, light);
+        box(pose, out, new Matrix4f().translate(0, 0.02f, -0.03f), 0.82f, 0.015f, 0.14f, wing, light);
+        box(pose, out, new Matrix4f().translate(0, 0.02f, 0.24f), 0.32f, 0.012f, 0.08f, tail, light);
+        box(pose, out, new Matrix4f().translate(0, 0.09f, 0.24f), 0.012f, 0.13f, 0.09f, tail, light);
+
+        if (rocket) {
+            box(pose, out, new Matrix4f().translate(0, 0, 0.31f), 0.07f, 0.07f, 0.06f, 0x8A8A92, light);
+            if (throttle > 0.05f) { // пламя мерцает
+                float length = 0.14f + 0.05f * (float) Math.sin(spin * 7);
+                box(pose, out, new Matrix4f().translate(0, 0, 0.34f + length / 2), 0.05f, 0.05f, length, 0xF08020, 1f);
+                box(pose, out, new Matrix4f().translate(0, 0, 0.34f + length / 4), 0.056f, 0.025f, length / 2, 0xFFE060, 1f);
+            }
+        } else { // толкающий винт сзади
+            box(pose, out, new Matrix4f().translate(0, 0, 0.29f), 0.05f, 0.05f, 0.03f, 0x8A8A92, light);
+            int blades = DroneStyle.get(style, DroneStyle.PROP) == 1 ? 3 : 2;
+            for (int i = 0; i < blades; i++) {
+                Matrix4f blade = new Matrix4f().translate(0, 0, 0.31f)
+                        .rotateZ(spin + (float) (Math.PI * 2 * i / blades)).translate(0.07f, 0, 0);
+                box(pose, out, blade, 0.14f, 0.026f, 0.008f, 0x202024, light);
             }
         }
     }

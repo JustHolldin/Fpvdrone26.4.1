@@ -68,7 +68,7 @@ public final class FpvDroneClient implements ClientModInitializer {
                 stack.translate(p.x - camera.x, p.y - camera.y, p.z - camera.z);
                 stack.rotate(remote.rot());
                 context.submitNodeCollector().submitCustomGeometry(stack, RenderTypes.debugFilledBox(),
-                        (pose, buffer) -> DroneModel.draw(pose, buffer, spin, light, style));
+                        (pose, buffer) -> DroneModel.draw(pose, buffer, spin, light, style, remote.throttle));
                 stack.popPose();
             }
 
@@ -80,7 +80,7 @@ public final class FpvDroneClient implements ClientModInitializer {
                 stack.translate(preview.x - camera.x, preview.y - camera.y, preview.z - camera.z);
                 stack.rotate(new Quaternionf().rotationY((float) (time % (Math.PI * 2))));
                 context.submitNodeCollector().submitCustomGeometry(stack, RenderTypes.debugFilledBox(),
-                        (pose, buffer) -> DroneModel.draw(pose, buffer, spin, 1f, style));
+                        (pose, buffer) -> DroneModel.draw(pose, buffer, spin, 1f, style, 1f));
                 stack.popPose();
             }
         });

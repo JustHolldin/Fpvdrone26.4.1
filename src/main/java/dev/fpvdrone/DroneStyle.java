@@ -60,6 +60,18 @@ public final class DroneStyle {
         current ^= NO_CRASH;
     }
 
+    static final int QUAD = 0, PLANE = 1, ROCKET = 2;
+    static final String[] TYPES = {"FPV квадрик", "Планер моторный", "Планер ракетный"};
+
+    static int type(int style) {
+        return ((style >>> 29) & 3) % TYPES.length;
+    }
+
+    static void nextType() {
+        int value = (type(current) + 1) % TYPES.length;
+        current = current & ~(3 << 29) | value << 29;
+    }
+
     private static Path file() {
         return FabricLoader.getInstance().getConfigDir().resolve("fpvdrone.txt");
     }
