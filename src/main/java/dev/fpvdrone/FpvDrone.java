@@ -108,7 +108,7 @@ public final class FpvDrone implements ModInitializer {
         Flight flight = FLIGHTS.remove(player.getUUID());
         if (flight == null || flight.creative()) return;
         ItemStack stack = flight.stack();
-        if (!player.getInventory().add(stack)) player.drop(stack, false);
+        if (!player.getInventory().add(stack)) player.spawnAtLocation(player.level(), stack);
     }
 
     private static void detonate(ServerPlayer player, Net.Detonate at) {
