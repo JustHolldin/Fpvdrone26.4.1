@@ -69,7 +69,8 @@ public final class FpvDroneReiPlugin implements REIClientPlugin {
 
     private static final class HullDisplay extends BasicDisplay {
         private HullDisplay(List<EntryIngredient> inputs, ItemStack output) {
-            super(inputs, List.of(EntryIngredient.of(EntryStacks.of(output))));
+            super(inputs, output.isEmpty() ? List.of()
+                    : List.of(EntryIngredient.of(EntryStacks.of(output))));
         }
 
         private static HullDisplay empty() {
