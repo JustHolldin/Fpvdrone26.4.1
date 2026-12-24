@@ -47,6 +47,24 @@ final class DroneModel {
                 b.at(sx * 0.05f, 0.008f, sz * 0.09f, 0.014f, 0.035f, 0.014f, METAL);
             }
         }
+        // Carbon arm braces, motor mounts, and visible fasteners give the frame depth.
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sz = -1; sz <= 1; sz += 2) {
+                float x = sx * 0.21f, z = sz * 0.21f;
+                b.turned(new Matrix4f().translate(x * 0.57f, 0.012f, z * 0.57f)
+                                .rotateY((float) Math.atan2(x, z)),
+                        0.032f, 0.025f, 0.13f, 0x34363B);
+                b.at(x, 0.003f, z, 0.054f, 0.014f, 0.054f, 0x45484F);
+                b.at(x, 0.012f, z, 0.012f, 0.006f, 0.012f, 0xC6C8CE);
+                b.at(x * 0.75f, 0.018f, z * 0.75f, 0.008f, 0.006f, 0.008f, 0xC6C8CE);
+            }
+        }
+        // A raised stack and a faceted canopy make the center read as a real airframe.
+        b.at(0, 0.052f, 0.015f, 0.085f, 0.018f, 0.10f, 0x303238);
+        b.at(0, 0.064f, -0.035f, 0.07f, 0.018f, 0.07f, 0x454950);
+        b.at(0, 0.075f, -0.04f, 0.052f, 0.012f, 0.05f, 0x20262D);
+        b.glow(-0.027f, 0.073f, 0.018f, 0.012f, 0.008f, 0.012f, 0x40D8FF);
+        b.glow(0.027f, 0.073f, 0.018f, 0.012f, 0.008f, 0.012f, 0xFF4030);
         int type = DroneStyle.get(style, DroneStyle.PROP);
         boolean fuel = power >= Parts.PETROL;
         // электромоторы растут вместе с уровнем; с двигателем на лучах редукторы
@@ -77,6 +95,7 @@ final class DroneModel {
         nose(b, parts, style, 0.008f, -0.145f);
         camera(b, parts, 0, 0.065f, -0.12f);
         bay(b, parts, -0.07f, -0.04f);
+        equipment(b, parts, 0, 0.095f, 0.025f);
         // антенна
         b.turned(new Matrix4f().translate(0, 0.09f, 0.15f).rotateX(0.6f), 0.01f, 0.12f, 0.01f, DARK);
         b.at(0, 0.14f, 0.185f, 0.025f, 0.025f, 0.025f, 0xE03030);
@@ -111,9 +130,17 @@ final class DroneModel {
                 for (int side = -1; side <= 1; side += 2) {
                     b.at(side * span / 4, 0.03f, -0.03f, span / 2, thick, chord, wingColor);
                     b.at(side * (span / 2 - 0.03f), 0.031f, -0.03f, 0.06f, thick + 0.004f, chord + 0.004f, tail);
+                    // Aileron seams and ribs are small, raised geometry rather than a flat slab.
+                    b.at(side * span / 4, 0.04f, 0.005f, span / 2 - 0.06f, 0.004f, 0.008f, 0x3A414A);
+                    for (int rib = 1; rib <= 3; rib++) {
+                        float ribX = side * (0.035f + (span / 2 - 0.07f) * rib / 4f);
+                        b.at(ribX, 0.04f, -0.03f, 0.006f, 0.004f, chord * 0.82f, 0xB6BAC1);
+                    }
                     if (wings == 2) { // законцовки планера
                         b.at(side * span / 2, 0.065f, -0.03f, 0.012f, 0.075f, chord * 0.8f, tail);
                     }
+                    b.glow(side * (span / 2 - 0.015f), 0.047f, -0.03f,
+                            0.018f, 0.012f, 0.025f, side < 0 ? 0xE04030 : 0x40D870);
                     if (wings == 4) { // подкосы усиленного крыла
                         b.turned(new Matrix4f().translate(side * 0.17f, -0.005f, -0.03f).rotateZ(side * 0.24f),
                                 0.27f, 0.014f, 0.025f, METAL);
@@ -124,7 +151,12 @@ final class DroneModel {
         if (!strike) {
             b.at(0, 0.02f, 0.29f, 0.32f, 0.012f, 0.075f, tail);
             b.at(0, 0.085f, 0.29f, 0.012f, 0.13f, 0.085f, tail);
+            b.at(0, 0.047f, 0.29f, 0.23f, 0.004f, 0.012f, 0x383B40);
         }
+        // Cockpit glazing and a centerline spine distinguish the fuselage from a box.
+        b.at(0, fat * 0.55f, -0.18f, fat * 0.62f, 0.018f, 0.10f, 0x152B3D);
+        b.at(0, fat * 0.55f + 0.01f, -0.18f, fat * 0.34f, 0.006f, 0.07f, 0x4C8EB0);
+        b.at(0, fat * 0.55f, 0.04f, 0.018f, 0.012f, 0.30f, 0x484B50);
         float back = 0.29f;
         if (power > 0 && power < Parts.PETROL) { // электромотор: чем лучше, тем крупнее
             float size = 0.035f + 0.012f * power;
@@ -139,6 +171,7 @@ final class DroneModel {
         nose(b, parts, style, 0, -0.29f);
         camera(b, parts, 0, -fat / 2 - 0.015f, -0.22f);
         bay(b, parts, -fat / 2 - 0.02f, 0.02f);
+        equipment(b, parts, 0, fat / 2 + 0.075f, 0.04f);
     }
 
     private static void propeller(Brush b, float spin, float z, float radius, int blades) {
@@ -242,9 +275,15 @@ final class DroneModel {
         int camera = Parts.get(parts, Parts.CAMERA);
         if (camera == 0) return;
         float size = camera == 1 ? 0.045f : 0.065f;
+        int lens = switch (camera) {
+            case 2 -> 0x60A0FF; // HD
+            case 3 -> 0x40E060; // night vision
+            case 4 -> 0xFF8038; // thermal
+            default -> 0x404060;
+        };
         b.at(x, y, z, size, size, 0.045f, 0x55555C);
         b.at(x, y, z - 0.03f, size * 0.65f, size * 0.65f, 0.022f, DARK);
-        b.glow(x, y, z - 0.043f, size * 0.3f, size * 0.3f, 0.005f, camera == 2 ? 0x60A0FF : 0x404060);
+        b.glow(x, y, z - 0.043f, size * 0.3f, size * 0.3f, 0.005f, lens);
     }
 
     private static void bay(Brush b, int parts, float y, float z) {
@@ -254,6 +293,35 @@ final class DroneModel {
         b.at(0, y, z, 0.075f + 0.008f * bay, 0.022f, length, 0x50583C);
         if (bay == 3) {
             for (int i = -1; i <= 1; i += 2) b.at(0, y - 0.004f, z + i * length * 0.35f, 0.11f, 0.03f, 0.016f, METAL);
+        }
+    }
+
+    /** Small visible avionics fitted by the drone table. */
+    private static void equipment(Brush b, int parts, float x, float y, float z) {
+        int computer = Parts.get(parts, Parts.COMPUTER);
+        if (computer > 0) {
+            b.at(x, y, z, 0.07f, 0.028f, 0.07f, 0x343A42);
+            b.at(x, y + 0.016f, z - 0.006f, 0.045f, 0.006f, 0.04f, 0x182A35);
+            b.glow(x - 0.025f, y + 0.018f, z + 0.025f, 0.009f, 0.006f, 0.009f, 0x40D8FF);
+        }
+        int gps = Parts.get(parts, Parts.GPS);
+        if (gps > 0) {
+            b.at(x + 0.055f, y + 0.01f, z, 0.035f, 0.018f, 0.04f, 0x42474D);
+            b.turned(new Matrix4f().translate(x + 0.055f, y + 0.028f, z).rotateX(0.2f),
+                    0.012f, 0.035f + gps * 0.006f, 0.012f, 0xC1C4C8);
+            b.glow(x + 0.055f, y + 0.05f + gps * 0.003f, z, 0.014f, 0.012f, 0.014f, 0x40D870);
+        }
+        int radio = Parts.get(parts, Parts.RADIO_MODULE);
+        int booster = Parts.get(parts, Parts.BOOSTER);
+        if (radio > 0 || booster > 0 || Parts.get(parts, Parts.MESH) > 0) {
+            b.at(x - 0.055f, y, z, 0.04f + radio * 0.004f, 0.024f, 0.06f, 0x393D43);
+            b.at(x - 0.055f, y + 0.014f, z, 0.022f, 0.006f, 0.034f,
+                    booster > 0 ? 0xD39B36 : 0x477A91);
+            float antennaHeight = 0.055f + booster * 0.018f + (Parts.get(parts, Parts.MESH) > 0 ? 0.02f : 0);
+            b.turned(new Matrix4f().translate(x - 0.07f, y + antennaHeight / 2, z + 0.035f).rotateX(-0.18f),
+                    0.008f, antennaHeight, 0.008f, 0x202226);
+            b.glow(x - 0.07f, y + antennaHeight, z + 0.035f, 0.012f, 0.012f, 0.012f,
+                    Parts.get(parts, Parts.MESH) > 0 ? 0x40D870 : 0x40BCE0);
         }
     }
 
