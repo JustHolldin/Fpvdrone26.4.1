@@ -17,7 +17,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.resources.Identifier;
 
 public final class FpvDroneClient implements ClientModInitializer {
@@ -43,7 +45,8 @@ public final class FpvDroneClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Launched.TYPE,
                 (payload, context) -> Drone.start(Minecraft.getInstance(),
                         payload.tnt(), payload.parts(), payload.charge()));
-        MenuScreens.register(FpvDrone.tableMenu, DroneTableScreen::new);
+        MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN,
+                FpvDrone.tableMenu, DroneTableScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(Net.Boom.TYPE,
                 (payload, context) -> Explosions.add(payload));
         pitchForward = key("pitch_forward", InputConstants.KEY_UP);

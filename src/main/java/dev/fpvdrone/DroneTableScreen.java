@@ -13,8 +13,8 @@ final class DroneTableScreen extends AbstractContainerScreen<DroneTableMenu> {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        super.extractBackground(g, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor g) {
+        super.extractBackground(g);
         g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFFC6C6C6);
         for (Slot slot : menu.slots) {
             int x = leftPos + slot.x, y = topPos + slot.y;

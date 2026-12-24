@@ -28,8 +28,8 @@ final class DroneTableMenu extends AbstractContainerMenu {
     DroneTableMenu(int id, Inventory inventory, ContainerLevelAccess access) {
         super(FpvDrone.tableMenu, id);
         this.access = access;
-        for (int i = 0; i < 25; i++) addSlot(new Slot(grid, i, 26 + i % 5 * 18, 18 + i / 5 * 18));
-        addSlot(new Slot(result, 0, 140, 54) {
+        for (int i = 0; i < 25; i++) addSlot(new Slot(grid, i, 26 + i % 5 * 18, 18 + i / 5 * 18, Slot.Section.INPUT));
+        addSlot(new Slot(result, 0, 140, 54, Slot.Section.RESULT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;

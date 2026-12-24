@@ -14,16 +14,3 @@ jobs:
         with:
           name: fpvdrone-jar
           path: build/libs/*.jar
-      - name: Dump API signatures on failure
-        if: failure()
-        run: |
-          for f in $(find . "$HOME/.gradle" -name '*.jar' -path '*minecraft*' ! -name '*sources*'); do
-            if unzip -l "$f" | grep -q 'net/minecraft/world/inventory/Slot.class'; then J="$f"; break; fi
-          done
-          echo "JAR=$J"
-          javap -p -c -cp "$J" net.minecraft.client.gui.screens.MenuScreens | grep -E 'public|private|getstatic|invoke' | head -90
-          echo "--- dispenser screen"
-          javap -p -c -cp "$J" net.minecraft.client.gui.screens.inventory.DispenserScreen
-          echo "--- screen"
-          javap -p -cp "$J" net.minecraft.client.gui.screens.Screen | grep -E 'extract|render|Background'
-          echo "--- end"
