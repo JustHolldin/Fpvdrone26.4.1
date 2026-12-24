@@ -21,13 +21,9 @@ jobs:
             if unzip -l "$f" | grep -q 'net/minecraft/world/inventory/Slot.class'; then J="$f"; break; fi
           done
           echo "JAR=$J"
-          for c in world.inventory.Slot 'world.inventory.Slot$Section' client.gui.screens.MenuScreens client.gui.screens.inventory.AbstractContainerScreen world.inventory.AbstractContainerMenu world.inventory.MenuType client.gui.screens.inventory.DispenserScreen world.inventory.DispenserMenu; do
-            javap -p -cp "$J" "net.minecraft.$c" || true
-          done
-          echo "--- register users"
-          javap -p -c -cp "$J" net.minecraft.client.gui.screens.MenuScreens | grep -B3 -A6 'DispenserScreen' | head -60
-          echo "--- dispenser"
-          javap -p -c -cp "$J" net.minecraft.world.inventory.DispenserMenu | head -90
-          echo "--- fabric"
-          for f in $(find . "$HOME/.gradle" -name '*.jar' -path '*fabric*'); do unzip -l "$f" 2>/dev/null | grep -iE '(screen|menu).*(registry|screens).*class' | sed "s|^|$(basename $f) |"; done | head -30
+          javap -p -c -cp "$J" net.minecraft.client.gui.screens.MenuScreens | grep -E 'public|private|getstatic|invoke' | head -90
+          echo "--- dispenser screen"
+          javap -p -c -cp "$J" net.minecraft.client.gui.screens.inventory.DispenserScreen
+          echo "--- screen"
+          javap -p -cp "$J" net.minecraft.client.gui.screens.Screen | grep -E 'extract|render|Background'
           echo "--- end"
