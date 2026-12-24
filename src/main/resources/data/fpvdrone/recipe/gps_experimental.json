@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " N ",
+    "NGN",
+    " N "
+  ],
+  "key": {
+    "N": "minecraft:netherite_ingot",
+    "G": "fpvdrone:gps_improved"
+  },
+  "result": {
+    "id": "fpvdrone:gps_experimental"
+  }
+}

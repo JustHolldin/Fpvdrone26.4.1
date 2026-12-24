@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " D ",
+    "DBD",
+    " D "
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "B": "fpvdrone:signal_booster_medium"
+  },
+  "result": {
+    "id": "fpvdrone:signal_booster_large"
+  }
+}

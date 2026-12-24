@@ -17,7 +17,8 @@ final class Osd {
         int w = g.guiWidth(), h = g.guiHeight(), cx = w / 2, cy = h / 2;
 
         double dist = Drone.pos.distanceTo(mc.player.getEyePosition());
-        double range = Math.max(32, mc.options.renderDistance().get() * 16 - 16);
+        double range = Math.max(32, mc.options.renderDistance().get() * 16 - 16)
+                * Parts.radioRangeMultiplier(Drone.parts);
         int signal = (int) Math.max(0, Math.min(100, 100 - 90 * dist / range));
 
         video(g, w, h, Drone.specs.camera());
@@ -53,6 +54,17 @@ final class Osd {
         int battery = (int) Math.ceil(Drone.charge * 100);
         g.text(mc.font, (Parts.get(Drone.parts, Parts.ENERGY) >= Parts.TANK_PETROL ? "FUEL " : "BAT ") + battery + "%", l, 20, battery <= 20 ? RED : WHITE);
         g.text(mc.font, "DIST " + Math.round(dist) + " m", r, 20, WHITE);
+        if (Parts.get(Drone.parts, Parts.COMPUTER) > 0 && Parts.get(Drone.parts, Parts.GPS) > 0) {
+            int gps = Parts.get(Drone.parts, Parts.GPS);
+            int decimals = Math.max(0, gps - 1);
+            double precision = Math.pow(10, decimals);
+            String format = "XYZ %." + decimals + "f %." + decimals + "f %." + decimals + "f";
+            String coords = String.format(format,
+                    Math.round(Drone.pos.x * precision) / precision,
+                    Math.round(Drone.pos.y * precision) / precision,
+                    Math.round(Drone.pos.z * precision) / precision);
+            g.text(mc.font, coords, l, 44, WHITE);
+        }
 
         g.text(mc.font, "SPD " + Math.round(Drone.vel.length() * 3.6f) + " km/h", l, b, WHITE);
         g.text(mc.font, "THR " + Math.round(Drone.throttle * 100) + "%", l, b + 12, WHITE);
@@ -76,6 +88,13 @@ final class Osd {
     /** Картинка зависит от камеры: 0 микро (плохой аналог), 1 аналог получше, 2 чистое HD. */
     private static void video(GuiGraphicsExtractor g, int w, int h, int camera) {
         if (camera == 2) return;
+        if (camera == 1) {
+            g.fill(0, 0, w, h, 0x3000FF40);
+        } else if (camera == 3) {
+            g.fill(0, 0, w, h, 0x303040FF);
+            for (int y = 0; y < h; y += 6) g.fill(0, y, w, y + 2, 0x18FF5030);
+            return;
+        }
         boolean cheap = camera == 0;
 
         g.fill(0, 0, w, h, cheap ? 0x50708070 : 0x28808890);          // блёклые цвета

@@ -42,5 +42,18 @@
   "item.fpvdrone.camera_hd": "HD-камера",
   "item.fpvdrone.fuel_canister": "Канистра топлива",
   "item.fpvdrone.radio_cell": "Радиоактивный элемент",
-  "block.fpvdrone.drone_table": "Стол дронов"
+  "block.fpvdrone.drone_table": "Стол дронов",
+  "item.fpvdrone.camera_night": "Ночная камера",
+  "item.fpvdrone.camera_thermal": "Тепловизионная камера",
+  "item.fpvdrone.mini_computer": "Мини-компьютер",
+  "item.fpvdrone.gps_basic": "Базовый GPS",
+  "item.fpvdrone.gps_improved": "Улучшенный GPS",
+  "item.fpvdrone.gps_experimental": "Экспериментальный GPS",
+  "item.fpvdrone.radio_basic": "Базовый радиомодуль",
+  "item.fpvdrone.radio_improved": "Улучшенный радиомодуль",
+  "item.fpvdrone.radio_professional": "Профессиональный радиомодуль",
+  "item.fpvdrone.signal_booster_small": "Малый усилитель сигнала",
+  "item.fpvdrone.signal_booster_medium": "Средний усилитель сигнала",
+  "item.fpvdrone.signal_booster_large": "Большой усилитель сигнала",
+  "item.fpvdrone.mesh_repeater": "Портативный MESH-ретранслятор"
 }

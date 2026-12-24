@@ -122,12 +122,13 @@ public final class Drone {
 
     private static void simulate(Minecraft mc, float dt) {
         var o = mc.options;
+        float link = linkQuality(mc);
         if (!crashed) {
             // acro: стрелки задают скорость вращения, угол сам не выравнивается
             float blend = Math.min(1, dt / specs.response());
-            float pitchInput = clamp(axis(FpvDroneClient.pitchBack, FpvDroneClient.pitchForward) + Gamepad.pitch);
-            float rollInput = clamp(axis(FpvDroneClient.rollLeft, FpvDroneClient.rollRight) + Gamepad.roll);
-            float yawInput = axis(o.keyLeft, o.keyRight);
+            float pitchInput = clamp(axis(FpvDroneClient.pitchBack, FpvDroneClient.pitchForward) + Gamepad.pitch) * link;
+            float rollInput = clamp(axis(FpvDroneClient.rollLeft, FpvDroneClient.rollRight) + Gamepad.roll) * link;
+            float yawInput = axis(o.keyLeft, o.keyRight) * link;
             pitchRate += (pitchInput * PITCH_RATE * specs.agility() - pitchRate) * blend;
             rollRate += (rollInput * ROLL_RATE * specs.agility() - rollRate) * blend;
             yawRate += (yawInput * YAW_RATE - yawRate) * blend;
@@ -136,7 +137,7 @@ public final class Drone {
             rot.rotateY((float) Math.toRadians(yawRate * dt));
         }
 
-        throttle = o.keyUp.isDown() ? 1f : Gamepad.throttle;
+        throttle = (o.keyUp.isDown() ? 1f : Gamepad.throttle) * link;
         int type = type();
         if (!launched) {
             if (throttle < 0.2f) return; // можно прицелиться стрелками
@@ -149,7 +150,7 @@ public final class Drone {
         if (!crashed) {
             // на висении (около половины газа) расход 1x, на полном 1.8x
             boolean rocket = Parts.get(parts, Parts.POWER) == Parts.ROCKET;
-            float load = rocket ? motor : 0.3f + 1.5f * motor;
+            float load = (rocket ? motor : 0.3f + 1.5f * motor) + Parts.accessoryDrain(parts);
             charge = Math.max(0, charge - load * dt / specs.seconds());
         }
         motor += (target - motor) * Math.min(1, dt / 0.12f); // инерция моторов
@@ -160,6 +161,14 @@ public final class Drone {
         vel.add(acc.mul(dt));
 
         move(mc, dt);
+    }
+
+    static float linkQuality(Minecraft mc) {
+        if (mc.player == null) return 0;
+        double baseRange = Math.max(32, mc.options.renderDistance().get() * 16 - 16);
+        double range = baseRange * Parts.radioRangeMultiplier(parts);
+        double distance = pos.distanceTo(mc.player.getEyePosition());
+        return Math.max(0, Math.min(1, (float) ((range * 1.1 - distance) / (range * 0.27))));
     }
 
     private static Vector3f quadForces() {

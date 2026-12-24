@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " G ",
+    "GRG",
+    " G "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "R": "fpvdrone:radio_basic"
+  },
+  "result": {
+    "id": "fpvdrone:radio_improved"
+  }
+}

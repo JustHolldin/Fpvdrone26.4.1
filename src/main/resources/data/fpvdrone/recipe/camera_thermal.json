@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " S ",
+    "SCS",
+    " S "
+  ],
+  "key": {
+    "S": "minecraft:spyglass",
+    "C": "fpvdrone:camera_hd"
+  },
+  "result": {
+    "id": "fpvdrone:camera_thermal"
+  }
+}

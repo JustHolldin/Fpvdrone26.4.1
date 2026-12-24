@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " D ",
+    "DGD",
+    " D "
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "G": "fpvdrone:gps_basic"
+  },
+  "result": {
+    "id": "fpvdrone:gps_improved"
+  }
+}

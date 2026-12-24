@@ -42,5 +42,18 @@
   "item.fpvdrone.camera_hd": "HD camera",
   "item.fpvdrone.fuel_canister": "Fuel canister",
   "item.fpvdrone.radio_cell": "Radioactive cell",
-  "block.fpvdrone.drone_table": "Drone table"
+  "block.fpvdrone.drone_table": "Drone table",
+  "item.fpvdrone.camera_night": "Night camera",
+  "item.fpvdrone.camera_thermal": "Thermal camera",
+  "item.fpvdrone.mini_computer": "Mini computer",
+  "item.fpvdrone.gps_basic": "Basic GPS",
+  "item.fpvdrone.gps_improved": "Improved GPS",
+  "item.fpvdrone.gps_experimental": "Experimental GPS",
+  "item.fpvdrone.radio_basic": "Basic radio module",
+  "item.fpvdrone.radio_improved": "Improved radio module",
+  "item.fpvdrone.radio_professional": "Professional radio module",
+  "item.fpvdrone.signal_booster_small": "Small signal booster",
+  "item.fpvdrone.signal_booster_medium": "Medium signal booster",
+  "item.fpvdrone.signal_booster_large": "Large signal booster",
+  "item.fpvdrone.mesh_repeater": "Portable MESH repeater"
 }
