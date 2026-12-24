@@ -13,6 +13,7 @@ final class RemoteDrones {
         final Quaternionf fromRot = new Quaternionf(), toRot = new Quaternionf();
         float throttle;
         int style;
+        int tnt;
         long received;
 
         float alpha() {
@@ -52,6 +53,7 @@ final class RemoteDrones {
         r.toRot.set(rot);
         r.throttle = s.throttle();
         r.style = s.style();
+        r.tnt = s.tnt();
         r.received = System.nanoTime();
     }
 

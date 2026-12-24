@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " G ",
+    "PRP",
+    " I "
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "G": "minecraft:glass_pane",
+    "R": "minecraft:redstone_block",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "fpvdrone:motor_plane"
+  }
+}

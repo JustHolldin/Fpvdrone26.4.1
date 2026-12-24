@@ -62,6 +62,8 @@ final class Osd {
         g.text(mc.font, "PIT " + pitch + "°  ROL " + roll + "°", cx - 45, b, WHITE);
         g.text(mc.font, "CAM " + Math.round(Drone.tilt()) + "°", cx - 18, b + 12, WHITE);
 
+        if (Drone.tnt > 0) g.text(mc.font, "TNT " + Drone.tnt + "  [J]", l, 32, RED);
+
         if (Drone.crashed) g.text(mc.font, "CRASH! [B]", cx - 28, cy - 24, RED);
         else if (!Drone.launched) g.text(mc.font, "W - ЗАПУСК", cx - 28, cy - 24, WHITE);
         else if (Drone.charge <= 0) {

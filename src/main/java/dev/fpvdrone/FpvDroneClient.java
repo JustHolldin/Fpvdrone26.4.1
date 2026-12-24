@@ -27,6 +27,8 @@ public final class FpvDroneClient implements ClientModInitializer {
     static KeyMapping pitchForward, pitchBack, rollLeft, rollRight;
     private Object world;
     private boolean wasSending;
+    private boolean wasActive;
+    private KeyMapping detonate;
 
     @Override
     public void onInitializeClient() {
@@ -36,6 +38,11 @@ public final class FpvDroneClient implements ClientModInitializer {
         tiltDown = key("tilt_down", InputConstants.KEY_Z);
         customize = key("customize", InputConstants.KEY_N);
         DroneStyle.load();
+        detonate = key("detonate", InputConstants.KEY_J);
+        ClientPlayNetworking.registerGlobalReceiver(Net.Launched.TYPE,
+                (payload, context) -> Drone.start(Minecraft.getInstance(), payload.tnt()));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Boom.TYPE,
+                (payload, context) -> Explosions.add(payload));
         pitchForward = key("pitch_forward", InputConstants.KEY_UP);
         pitchBack = key("pitch_back", InputConstants.KEY_DOWN);
         rollLeft = key("roll_left", InputConstants.KEY_LEFT);
@@ -64,11 +71,14 @@ public final class FpvDroneClient implements ClientModInitializer {
                 // пропы крутятся быстрее с газом
                 float spin = (float) ((time * (15 + 60 * remote.throttle)) % (Math.PI * 2));
                 int style = remote.style;
+                int tnt = remote.tnt;
                 stack.pushPose();
                 stack.translate(p.x - camera.x, p.y - camera.y, p.z - camera.z);
                 stack.rotate(remote.rot());
                 context.submitNodeCollector().submitCustomGeometry(stack, RenderTypes.debugFilledBox(),
                         (pose, buffer) -> DroneModel.draw(pose, buffer, spin, light, style, remote.throttle));
+                if (tnt > 0) context.submitNodeCollector().submitCustomGeometry(stack, RenderTypes.debugFilledBox(),
+                        (pose, buffer) -> DroneModel.tnt(pose, buffer, light, tnt));
                 stack.popPose();
             }
 
@@ -96,8 +106,10 @@ public final class FpvDroneClient implements ClientModInitializer {
             Drone.stop(mc);
             world = mc.level;
             RemoteDrones.ALL.clear();
+            Explosions.clear();
         }
         RemoteDrones.removeStale();
+        if (!mc.isPaused()) Explosions.tick(mc.level);
         Gamepad.update();
         boolean padToggle = Gamepad.pressed(SDLGamepad.SDL_GAMEPAD_BUTTON_NORTH);
         boolean padReset = Gamepad.pressed(SDLGamepad.SDL_GAMEPAD_BUTTON_EAST);
@@ -118,6 +130,21 @@ public final class FpvDroneClient implements ClientModInitializer {
         while (customize.consumeClick()) {
             if (!Drone.active && mc.player != null) mc.gui.setScreen(new CustomizeScreen(mc));
         }
+
+        boolean fire = Gamepad.pressed(SDLGamepad.SDL_GAMEPAD_BUTTON_WEST);
+        while (detonate.consumeClick()) fire = true;
+        // подрыв: по кнопке или когда заряженный дрон разбился
+        if (Drone.active && Drone.tnt > 0 && (fire || Drone.crashed)
+                && ClientPlayNetworking.canSend(Net.Detonate.TYPE)) {
+            ClientPlayNetworking.send(new Net.Detonate(Drone.pos.x, Drone.pos.y, Drone.pos.z));
+            wasActive = false; // дрон уничтожен, возвращать нечего
+            Drone.stop(mc);
+        }
+        if (wasActive && !Drone.active && mc.getConnection() != null
+                && ClientPlayNetworking.canSend(Net.Recall.TYPE)) {
+            ClientPlayNetworking.send(new Net.Recall());
+        }
+        wasActive = Drone.active;
 
         if (!Drone.active) return;
         mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);

@@ -1,6 +1,8 @@
 package dev.fpvdrone;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.CameraType;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.AABB;
@@ -51,10 +53,24 @@ public final class Drone {
     private static float pitchRate, rollRate, yawRate;
     private static CameraType previousCamera;
 
+    static int tnt;
+
     public static void toggle(Minecraft mc) {
         if (active) {
             stop(mc);
         } else if (mc.player != null) {
+            if (ClientPlayNetworking.canSend(Net.Launch.TYPE)) {
+                ClientPlayNetworking.send(new Net.Launch(type()));
+            } else {
+                mc.player.sendSystemMessage(Component.literal("На сервере нет мода FPV Drone"));
+            }
+        }
+    }
+
+    /** Сервер подтвердил запуск. */
+    static void start(Minecraft mc, int charges) {
+        tnt = charges;
+        if (!active && mc.player != null) {
             previousCamera = mc.options.getCameraType();
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             previousFov = mc.options.fov().get();
@@ -144,6 +160,7 @@ public final class Drone {
         motor += (target - motor) * Math.min(1, dt / 0.12f); // инерция моторов
 
         Vector3f acc = type == DroneStyle.QUAD ? quadForces() : planeForces(type, dt);
+        acc.div(1f + tnt / 64f); // заряд утяжеляет дрон
         acc.y -= GRAVITY;
         vel.add(acc.mul(dt));
 
@@ -251,7 +268,7 @@ public final class Drone {
     }
 
     static DroneState snapshot() {
-        return new DroneState(active, pos.x, pos.y, pos.z, rot.x, rot.y, rot.z, rot.w, throttle, DroneStyle.current);
+        return new DroneState(active, pos.x, pos.y, pos.z, rot.x, rot.y, rot.z, rot.w, throttle, DroneStyle.current, tnt);
     }
 
     static Quaternionf rotation() {

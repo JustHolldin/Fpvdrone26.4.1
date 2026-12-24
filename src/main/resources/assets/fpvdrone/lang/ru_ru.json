@@ -8,5 +8,9 @@
   "key.fpvdrone.roll_right": "Крен вправо",
   "key.fpvdrone.tilt_up": "Камера выше",
   "key.fpvdrone.tilt_down": "Камера ниже",
-  "key.fpvdrone.customize": "Настройка дрона"
+  "key.fpvdrone.customize": "Настройка дрона",
+  "key.fpvdrone.detonate": "Подрыв заряда",
+  "item.fpvdrone.fpv_drone": "FPV дрон",
+  "item.fpvdrone.motor_plane": "Моторный планер",
+  "item.fpvdrone.rocket_plane": "Ракетный планер"
 }

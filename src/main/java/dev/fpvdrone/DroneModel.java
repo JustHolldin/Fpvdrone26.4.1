@@ -52,6 +52,16 @@ final class DroneModel {
         }
     }
 
+    /** Шашки под брюхом: по одной на каждые 8 ТНТ. */
+    static void tnt(PoseStack.Pose pose, VertexConsumer out, float light, int count) {
+        int sticks = Math.min(4, (count + 7) / 8);
+        for (int i = 0; i < sticks; i++) {
+            float x = (i - (sticks - 1) / 2f) * 0.062f;
+            box(pose, out, new Matrix4f().translate(x, -0.09f, 0), 0.055f, 0.055f, 0.2f, 0xD83020, light);
+            box(pose, out, new Matrix4f().translate(x, -0.09f, 0), 0.058f, 0.058f, 0.06f, 0xEEEEEE, light);
+        }
+    }
+
     private static void plane(PoseStack.Pose pose, VertexConsumer out, float spin, float light,
                               int style, boolean rocket, float throttle) {
         int body = DroneStyle.color(style, DroneStyle.FRAME);

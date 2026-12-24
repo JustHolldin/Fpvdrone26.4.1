@@ -8,5 +8,9 @@
   "key.fpvdrone.roll_right": "Roll right",
   "key.fpvdrone.tilt_up": "Camera tilt up",
   "key.fpvdrone.tilt_down": "Camera tilt down",
-  "key.fpvdrone.customize": "Customize drone"
+  "key.fpvdrone.customize": "Customize drone",
+  "key.fpvdrone.detonate": "Detonate",
+  "item.fpvdrone.fpv_drone": "FPV drone",
+  "item.fpvdrone.motor_plane": "Motor glider",
+  "item.fpvdrone.rocket_plane": "Rocket glider"
 }
