@@ -1,5 +1,6 @@
 package dev.fpvdrone;
 
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -24,16 +25,43 @@ public final class DroneItem extends Item {
         this.kind = kind;
     }
 
-    static int tnt(ItemStack stack) {
-        CustomData data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        return Math.max(0, Math.min(MAX_TNT, data.copyTag().getIntOr("tnt", 0)));
+    private static CompoundTag tag(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     }
 
-    static void setTnt(ItemStack stack, int count) {
+    static int parts(ItemStack stack) {
+        return tag(stack).getIntOr("parts", 0);
+    }
+
+    static float charge(ItemStack stack) {
+        return Math.max(0, Math.min(1, tag(stack).getIntOr("charge", 0) / 1000f));
+    }
+
+    static int tnt(ItemStack stack) {
+        return Math.max(0, Math.min(MAX_TNT, tag(stack).getIntOr("tnt", 0)));
+    }
+
+    static int capacity(int parts) {
+        return new int[]{0, 8, 20, MAX_TNT}[Parts.get(parts, Parts.BAY)];
+    }
+
+    static void write(ItemStack stack, int parts, int tnt, float charge) {
         CompoundTag tag = new CompoundTag();
-        tag.putInt("tnt", count);
+        tag.putInt("parts", parts);
+        tag.putInt("tnt", tnt);
+        tag.putInt("charge", Math.round(charge * 1000));
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("ТНТ: " + count + "/" + MAX_TNT))));
+
+        List<Component> lines = new ArrayList<>();
+        for (int slot = 0; slot < Parts.SLOTS; slot++) {
+            int value = Parts.get(parts, slot);
+            if (value != 0) {
+                lines.add(Component.translatable("item.fpvdrone." + Parts.IDS[slot][value - 1]));
+            }
+        }
+        if (lines.isEmpty()) lines.add(Component.literal("Пустой корпус"));
+        lines.add(Component.literal("Заряд: " + Math.round(charge * 100) + "%  ТНТ: " + tnt + "/" + capacity(parts)));
+        stack.set(DataComponents.LORE, new ItemLore(lines));
     }
 
     @Override
@@ -43,18 +71,19 @@ public final class DroneItem extends Item {
         ItemStack other = player.getOffhandItem();
         int current = tnt(drone);
 
-        if (other.is(Items.TNT) && current < MAX_TNT) {
+        int limit = capacity(parts(drone));
+        if (other.is(Items.TNT) && current < limit) {
             if (!level.isClientSide()) {
                 // с Shift подвешиваем всё, что влезет
-                int add = player.isShiftKeyDown() ? Math.min(other.getCount(), MAX_TNT - current) : 1;
-                setTnt(drone, current + add);
+                int add = player.isShiftKeyDown() ? Math.min(other.getCount(), limit - current) : 1;
+                write(drone, parts(drone), current + add, charge(drone));
                 if (!player.getAbilities().instabuild) other.shrink(add);
             }
             return InteractionResult.SUCCESS;
         }
         if (other.isEmpty() && player.isShiftKeyDown() && current > 0) {
             if (!level.isClientSide()) {
-                setTnt(drone, 0);
+                write(drone, parts(drone), 0, charge(drone));
                 if (!player.getAbilities().instabuild) {
                     player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TNT, current));
                 }

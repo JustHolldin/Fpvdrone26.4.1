@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GIG",
+    "ITI",
+    "GIG"
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "I": "minecraft:iron_ingot",
+    "T": "fpvdrone:tank_petrol"
+  },
+  "result": {
+    "id": "fpvdrone:tank_radio"
+  }
+}

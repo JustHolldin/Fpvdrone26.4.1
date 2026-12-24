@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "IGI",
-    " R ",
-    "I I"
+    " C ",
+    "IRI",
+    "IRI"
   ],
   "key": {
+    "C": "minecraft:copper_ingot",
     "I": "minecraft:iron_ingot",
-    "G": "minecraft:glass_pane",
-    "R": "minecraft:redstone_block"
+    "R": "minecraft:redstone"
   },
   "result": {
-    "id": "fpvdrone:fpv_drone"
+    "id": "fpvdrone:battery_basic"
   }
 }

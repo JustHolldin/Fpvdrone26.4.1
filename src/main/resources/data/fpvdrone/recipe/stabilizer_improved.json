@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "G G",
+    " S ",
+    " C "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "S": "fpvdrone:stabilizer_standard",
+    "C": "minecraft:compass"
+  },
+  "result": {
+    "id": "fpvdrone:stabilizer_improved"
+  }
+}

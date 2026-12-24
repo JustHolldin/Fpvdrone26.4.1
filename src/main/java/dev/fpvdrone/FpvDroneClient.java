@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.resources.Identifier;
 
 public final class FpvDroneClient implements ClientModInitializer {
@@ -40,7 +41,9 @@ public final class FpvDroneClient implements ClientModInitializer {
         DroneStyle.load();
         detonate = key("detonate", InputConstants.KEY_J);
         ClientPlayNetworking.registerGlobalReceiver(Net.Launched.TYPE,
-                (payload, context) -> Drone.start(Minecraft.getInstance(), payload.tnt()));
+                (payload, context) -> Drone.start(Minecraft.getInstance(),
+                        payload.tnt(), payload.parts(), payload.charge()));
+        MenuScreens.register(FpvDrone.tableMenu, DroneTableScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(Net.Boom.TYPE,
                 (payload, context) -> Explosions.add(payload));
         pitchForward = key("pitch_forward", InputConstants.KEY_UP);
@@ -72,11 +75,12 @@ public final class FpvDroneClient implements ClientModInitializer {
                 float spin = (float) ((time * (15 + 60 * remote.throttle)) % (Math.PI * 2));
                 int style = remote.style;
                 int tnt = remote.tnt;
+                int parts = remote.parts;
                 stack.pushPose();
                 stack.translate(p.x - camera.x, p.y - camera.y, p.z - camera.z);
                 stack.rotate(remote.rot());
                 context.submitNodeCollector().submitCustomGeometry(stack, RenderTypes.debugFilledBox(),
-                        (pose, buffer) -> DroneModel.draw(pose, buffer, spin, light, style, remote.throttle));
+                        (pose, buffer) -> DroneModel.draw(pose, buffer, spin, light, style, remote.throttle, parts));
                 if (tnt > 0) context.submitNodeCollector().submitCustomGeometry(stack, RenderTypes.debugFilledBox(),
                         (pose, buffer) -> DroneModel.tnt(pose, buffer, light, tnt));
                 stack.popPose();
@@ -86,11 +90,12 @@ public final class FpvDroneClient implements ClientModInitializer {
             if (preview != null) {
                 float spin = (float) ((time * 6) % (Math.PI * 2));
                 int style = DroneStyle.current;
+                int parts = CustomizeScreen.previewParts;
                 stack.pushPose();
                 stack.translate(preview.x - camera.x, preview.y - camera.y, preview.z - camera.z);
                 stack.rotate(new Quaternionf().rotationY((float) (time % (Math.PI * 2))));
                 context.submitNodeCollector().submitCustomGeometry(stack, RenderTypes.debugFilledBox(),
-                        (pose, buffer) -> DroneModel.draw(pose, buffer, spin, 1f, style, 1f));
+                        (pose, buffer) -> DroneModel.draw(pose, buffer, spin, 1f, style, 1f, parts));
                 stack.popPose();
             }
         });
@@ -142,7 +147,7 @@ public final class FpvDroneClient implements ClientModInitializer {
         }
         if (wasActive && !Drone.active && mc.getConnection() != null
                 && ClientPlayNetworking.canSend(Net.Recall.TYPE)) {
-            ClientPlayNetworking.send(new Net.Recall());
+            ClientPlayNetworking.send(new Net.Recall(Drone.charge));
         }
         wasActive = Drone.active;
 

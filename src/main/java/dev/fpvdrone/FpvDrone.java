@@ -3,6 +3,12 @@ package dev.fpvdrone;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -29,6 +35,27 @@ import net.minecraft.world.level.Level;
 public final class FpvDrone implements ModInitializer {
     private static final String[] NAMES = {"fpv_drone", "motor_plane", "rocket_plane"};
     private static final DroneItem[] ITEMS = new DroneItem[NAMES.length];
+    private static final ModuleItem[][] MODULES = new ModuleItem[Parts.SLOTS][];
+    static Item fuelCanister, radioCell;
+    static Block table;
+    static MenuType<DroneTableMenu> tableMenu;
+
+    static Item hull(int kind) {
+        return ITEMS[kind];
+    }
+
+    static Item module(int slot, int value) {
+        return MODULES[slot][value - 1];
+    }
+
+    private static ResourceKey<Item> itemKey(String name) {
+        return ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("fpvdrone", name));
+    }
+
+    private static <T extends Item> T item(String name, Function<Item.Properties, T> factory) {
+        ResourceKey<Item> key = itemKey(name);
+        return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(new Item.Properties().setId(key)));
+    }
 
     /** Дрон, который сейчас в воздухе. */
     private record Flight(ItemStack stack, boolean creative) { }
@@ -38,13 +65,35 @@ public final class FpvDrone implements ModInitializer {
     @Override
     public void onInitialize() {
         for (int i = 0; i < NAMES.length; i++) {
-            ResourceKey<Item> key = ResourceKey.create(Registries.ITEM,
-                    Identifier.fromNamespaceAndPath("fpvdrone", NAMES[i]));
-            ITEMS[i] = Registry.register(BuiltInRegistries.ITEM, key,
-                    new DroneItem(i, new Item.Properties().setId(key).stacksTo(1)));
+            int kind = i;
+            ITEMS[i] = item(NAMES[i], p -> new DroneItem(kind, p.stacksTo(1)));
         }
+        for (int slot = 0; slot < Parts.SLOTS; slot++) {
+            MODULES[slot] = new ModuleItem[Parts.IDS[slot].length];
+            for (int v = 0; v < Parts.IDS[slot].length; v++) {
+                int s = slot, value = v + 1;
+                MODULES[slot][v] = item(Parts.IDS[slot][v], p -> new ModuleItem(s, value, p));
+            }
+        }
+        fuelCanister = item("fuel_canister", Item::new);
+        radioCell = item("radio_cell", Item::new);
+
+        Identifier tableId = Identifier.fromNamespaceAndPath("fpvdrone", "drone_table");
+        ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, tableId);
+        table = Registry.register(BuiltInRegistries.BLOCK, blockKey,
+                new DroneTableBlock(BlockBehaviour.Properties.of().setId(blockKey).strength(2.5f)));
+        Item tableItem = item("drone_table", p -> new BlockItem(table, p.useBlockDescriptionPrefix()));
+        tableMenu = Registry.register(BuiltInRegistries.MENU, tableId,
+                new MenuType<>(DroneTableMenu::new, FeatureFlags.VANILLA_SET));
+
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
+            output.accept(tableItem);
             for (DroneItem item : ITEMS) output.accept(item);
+            for (ModuleItem[] slot : MODULES) {
+                for (ModuleItem item : slot) output.accept(item);
+            }
+            output.accept(fuelCanister);
+            output.accept(radioCell);
         });
 
         PayloadTypeRegistry.serverboundPlay().register(DroneC2S.TYPE, DroneC2S.CODEC);
@@ -67,17 +116,17 @@ public final class FpvDrone implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(Net.Launch.TYPE,
                 (payload, context) -> launch(context.player(), payload.kind()));
         ServerPlayNetworking.registerGlobalReceiver(Net.Recall.TYPE,
-                (payload, context) -> giveBack(context.player()));
+                (payload, context) -> giveBack(context.player(), payload.charge()));
         ServerPlayNetworking.registerGlobalReceiver(Net.Detonate.TYPE,
                 (payload, context) -> detonate(context.player(), payload));
 
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> giveBack(handler.player));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> giveBack(handler.player, 1f));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> FLIGHTS.remove(entity.getUUID()));
     }
 
     private static void launch(ServerPlayer player, int kind) {
         if (kind < 0 || kind >= ITEMS.length || !player.isAlive()) return;
-        giveBack(player);
+        giveBack(player, 1f);
         ItemStack found = find(player, ITEMS[kind]);
         boolean creative = player.getAbilities().instabuild;
         if (found.isEmpty()) {
@@ -88,10 +137,18 @@ public final class FpvDrone implements ModInitializer {
             found = new ItemStack(ITEMS[kind]);
         }
         int tnt = DroneItem.tnt(found);
+        int parts = creative && DroneItem.parts(found) == 0 ? Parts.standard() : DroneItem.parts(found);
+        float charge = creative ? 1f : DroneItem.charge(found);
+        String problem = Parts.problem(kind, parts);
+        if (problem == null && charge <= 0) problem = "пустой аккумулятор или бак";
+        if (problem != null) {
+            player.sendSystemMessage(Component.literal("Дрон не взлетит: " + problem));
+            return;
+        }
         ItemStack carried = found.copy();
         if (!creative) found.shrink(1);
         FLIGHTS.put(player.getUUID(), new Flight(carried, creative));
-        ServerPlayNetworking.send(player, new Net.Launched(tnt));
+        ServerPlayNetworking.send(player, new Net.Launched(tnt, parts, charge));
     }
 
     /** Сначала то, что в руке, потом инвентарь. */
@@ -104,10 +161,13 @@ public final class FpvDrone implements ModInitializer {
         return ItemStack.EMPTY;
     }
 
-    private static void giveBack(ServerPlayer player) {
+    private static void giveBack(ServerPlayer player, float charge) {
         Flight flight = FLIGHTS.remove(player.getUUID());
         if (flight == null || flight.creative()) return;
         ItemStack stack = flight.stack();
+        // клиент может только потратить заряд, но не добавить
+        float left = Math.max(0, Math.min(DroneItem.charge(stack), charge));
+        DroneItem.write(stack, DroneItem.parts(stack), DroneItem.tnt(stack), left);
         if (!player.getInventory().add(stack)) player.spawnAtLocation(player.level(), stack);
     }
 

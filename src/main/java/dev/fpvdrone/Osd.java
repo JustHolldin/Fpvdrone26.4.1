@@ -20,7 +20,7 @@ final class Osd {
         double range = Math.max(32, mc.options.renderDistance().get() * 16 - 16);
         int signal = (int) Math.max(0, Math.min(100, 100 - 90 * dist / range));
 
-        video(g, w, h, DroneStyle.get(DroneStyle.current, DroneStyle.CAMERA));
+        video(g, w, h, Drone.specs.camera());
 
         // помехи, когда сигнал слабеет
         if (signal < 40) {
@@ -51,7 +51,7 @@ final class Osd {
         g.text(mc.font, "SIG " + signal + "%", l, 8, signal < 25 ? RED : WHITE);
         g.text(mc.font, String.format("TIME %02d:%02d", sec / 60, sec % 60), r, 8, WHITE);
         int battery = (int) Math.ceil(Drone.charge * 100);
-        g.text(mc.font, (Drone.type() == DroneStyle.ROCKET ? "FUEL " : "BAT ") + battery + "%", l, 20, battery <= 20 ? RED : WHITE);
+        g.text(mc.font, (Parts.get(Drone.parts, Parts.ENERGY) >= Parts.TANK_PETROL ? "FUEL " : "BAT ") + battery + "%", l, 20, battery <= 20 ? RED : WHITE);
         g.text(mc.font, "DIST " + Math.round(dist) + " m", r, 20, WHITE);
 
         g.text(mc.font, "SPD " + Math.round(Drone.vel.length() * 3.6f) + " km/h", l, b, WHITE);
@@ -67,9 +67,9 @@ final class Osd {
         if (Drone.crashed) g.text(mc.font, "CRASH! [B]", cx - 28, cy - 24, RED);
         else if (!Drone.launched) g.text(mc.font, "W - ЗАПУСК", cx - 28, cy - 24, WHITE);
         else if (Drone.charge <= 0) {
-            g.text(mc.font, (Drone.type() == DroneStyle.ROCKET ? "FUEL" : "BATTERY") + " EMPTY [B]", cx - 46, cy - 24, RED);
+            g.text(mc.font, (Parts.get(Drone.parts, Parts.ENERGY) >= Parts.TANK_PETROL ? "FUEL" : "BATTERY") + " EMPTY [B]", cx - 46, cy - 24, RED);
         }
-        else if (battery <= 20) g.text(mc.font, Drone.type() == DroneStyle.ROCKET ? "LOW FUEL" : "LOW BATTERY", cx - 32, cy - 24, RED);
+        else if (battery <= 20) g.text(mc.font, Parts.get(Drone.parts, Parts.ENERGY) >= Parts.TANK_PETROL ? "LOW FUEL" : "LOW BATTERY", cx - 32, cy - 24, RED);
         else if (signal < 25) g.text(mc.font, "LOW SIGNAL", cx - 30, cy - 24, RED);
     }
 

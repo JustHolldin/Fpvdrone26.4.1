@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " P ",
+    "PDP"
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "D": "minecraft:red_dye"
+  },
+  "result": {
+    "id": "fpvdrone:nose_decor"
+  }
+}

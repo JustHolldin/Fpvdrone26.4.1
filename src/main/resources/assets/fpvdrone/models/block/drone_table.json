@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/cube_bottom_top", "textures": {"top": "fpvdrone:block/drone_table_top", "side": "fpvdrone:block/drone_table_side", "bottom": "fpvdrone:block/drone_table_side"}}

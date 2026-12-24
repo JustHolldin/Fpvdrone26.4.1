@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "I I",
+    "IGI",
+    "CFC"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:gunpowder",
+    "C": "minecraft:copper_ingot",
+    "F": "minecraft:blaze_powder"
+  },
+  "result": {
+    "id": "fpvdrone:engine_rocket"
+  }
+}

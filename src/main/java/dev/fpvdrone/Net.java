@@ -24,10 +24,15 @@ final class Net {
     }
 
     /** Сервер разрешил запуск и сообщает, сколько ТНТ подвешено. */
-    record Launched(int tnt) implements CustomPacketPayload {
+    record Launched(int tnt, int parts, float charge) implements CustomPacketPayload {
         static final Type<Launched> TYPE = Net.type("launched");
         static final StreamCodec<RegistryFriendlyByteBuf, Launched> CODEC = StreamCodec.of(
-                (buf, p) -> buf.writeInt(p.tnt), buf -> new Launched(buf.readInt()));
+                (buf, p) -> {
+                    buf.writeInt(p.tnt);
+                    buf.writeInt(p.parts);
+                    buf.writeFloat(p.charge);
+                },
+                buf -> new Launched(buf.readInt(), buf.readInt(), buf.readFloat()));
 
         @Override
         public Type<Launched> type() {
@@ -35,10 +40,10 @@ final class Net {
         }
     }
 
-    record Recall() implements CustomPacketPayload {
+    record Recall(float charge) implements CustomPacketPayload {
         static final Type<Recall> TYPE = Net.type("recall");
         static final StreamCodec<RegistryFriendlyByteBuf, Recall> CODEC = StreamCodec.of(
-                (buf, p) -> { }, buf -> new Recall());
+                (buf, p) -> buf.writeFloat(p.charge), buf -> new Recall(buf.readFloat()));
 
         @Override
         public Type<Recall> type() {

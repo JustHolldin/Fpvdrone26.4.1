@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " G ",
+    "GCG",
+    " G "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "C": "fpvdrone:camera_basic"
+  },
+  "result": {
+    "id": "fpvdrone:camera_hd"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PPP",
+    "PWP",
+    "PPP"
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "W": "fpvdrone:wings_standard"
+  },
+  "result": {
+    "id": "fpvdrone:wings_glider"
+  }
+}

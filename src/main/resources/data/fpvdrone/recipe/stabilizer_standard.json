@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "I I",
+    " S ",
+    " R "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "S": "fpvdrone:stabilizer_small",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "fpvdrone:stabilizer_standard"
+  }
+}

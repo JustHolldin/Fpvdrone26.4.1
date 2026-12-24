@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GRG",
+    "GMG",
+    " I "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "R": "minecraft:redstone",
+    "M": "fpvdrone:motor_standard",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "fpvdrone:motor_improved"
+  }
+}

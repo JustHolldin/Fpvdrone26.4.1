@@ -11,44 +11,256 @@ final class DroneModel {
             {0, 1, 3, 2}, {4, 6, 7, 5}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 5, 7, 3}};
     private static final float[] SHADE = {0.7f, 0.7f, 0.5f, 1.0f, 0.8f, 0.8f};
 
-    static void draw(PoseStack.Pose pose, VertexConsumer out, float spin, float light, int style, float throttle) {
-        int kind = DroneStyle.type(style);
-        if (kind != DroneStyle.QUAD) {
-            plane(pose, out, spin, light, style, kind == DroneStyle.ROCKET, throttle);
-            return;
-        }
-        int frame = DroneStyle.color(style, DroneStyle.FRAME);
-        box(pose, out, new Matrix4f(), 0.16f, 0.05f, 0.24f, frame, light);
-        battery(pose, out, light, style);
-        camera(pose, out, light, DroneStyle.get(style, DroneStyle.CAMERA));
-        // антенна
-        box(pose, out, new Matrix4f().translate(0, 0.07f, 0.14f).rotateX(0.6f), 0.012f, 0.12f, 0.012f, 0x151515, light);
+    private static final int METAL = 0x8A8A92, DARK = 0x202024, RADIO_GLOW = 0x60FF50;
 
-        int type = DroneStyle.get(style, DroneStyle.PROP);
+    static void draw(PoseStack.Pose pose, VertexConsumer out, float spin, float light, int style,
+                     float throttle, int parts) {
+        Brush b = new Brush(pose, out, light);
+        int kind = DroneStyle.type(style);
+        if (kind == DroneStyle.QUAD) quad(b, spin, style, throttle, parts);
+        else plane(b, spin, style, throttle, parts, kind == DroneStyle.ROCKET);
+    }
+
+    /** Сокращение: центр, размер, цвет. */
+    private record Brush(PoseStack.Pose pose, VertexConsumer out, float light) {
+        void at(float x, float y, float z, float w, float h, float d, int color) {
+            box(pose, out, new Matrix4f().translate(x, y, z), w, h, d, color, light);
+        }
+
+        void turned(Matrix4f m, float w, float h, float d, int color) {
+            box(pose, out, m, w, h, d, color, light);
+        }
+
+        void glow(float x, float y, float z, float w, float h, float d, int color) {
+            box(pose, out, new Matrix4f().translate(x, y, z), w, h, d, color, 1f);
+        }
+    }
+
+    private static void quad(Brush b, float spin, int style, float throttle, int parts) {
+        int frame = DroneStyle.color(style, DroneStyle.FRAME);
+        int power = Parts.get(parts, Parts.POWER);
+        // рама в две пластины на стойках
+        b.at(0, -0.015f, 0, 0.15f, 0.015f, 0.26f, frame);
+        b.at(0, 0.03f, 0, 0.12f, 0.012f, 0.22f, frame);
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sz = -1; sz <= 1; sz += 2) {
-                float x = sx * 0.2f, z = sz * 0.2f;
-                Matrix4f arm = new Matrix4f().translate(x / 2, 0, z / 2)
-                        .rotateY((float) Math.atan2(x, z));
-                box(pose, out, arm, 0.04f, 0.025f, 0.28f, frame, light);
-                box(pose, out, new Matrix4f().translate(x, 0.025f, z), 0.07f, 0.06f, 0.07f, 0x8A8A92, light);
-                box(pose, out, new Matrix4f().translate(x, -0.04f, z), 0.025f, 0.05f, 0.025f, 0x202024, light);
-
+                b.at(sx * 0.05f, 0.008f, sz * 0.09f, 0.014f, 0.035f, 0.014f, METAL);
+            }
+        }
+        int type = DroneStyle.get(style, DroneStyle.PROP);
+        boolean fuel = power >= Parts.PETROL;
+        // электромоторы растут вместе с уровнем; с двигателем на лучах редукторы
+        float size = power == 0 ? 0 : fuel ? 0.05f : 0.045f + 0.015f * power;
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sz = -1; sz <= 1; sz += 2) {
+                float x = sx * 0.21f, z = sz * 0.21f;
+                b.turned(new Matrix4f().translate(x / 2, 0, z / 2).rotateY((float) Math.atan2(x, z)),
+                        0.038f, 0.022f, 0.3f, frame);
+                b.at(x, -0.045f, z, 0.022f, 0.06f, 0.022f, DARK);
+                if (power == 0) continue;
+                b.at(x, 0.025f, z, size, 0.05f, size, fuel ? DARK : METAL);
+                if (power == 3) b.at(x, 0.025f, z, size + 0.008f, 0.012f, size + 0.008f, 0xE0A020);
                 int color = DroneStyle.color(style, sz < 0 ? DroneStyle.FRONT : DroneStyle.REAR);
                 int blades = type == 1 ? 3 : type == 2 ? 4 : 2;
                 for (int i = 0; i < blades; i++) {
                     float angle = spin * sx * sz + (float) (Math.PI * 2 * i / blades);
-                    Matrix4f blade = new Matrix4f().translate(x, 0.065f, z).rotateY(angle).translate(0.06f, 0, 0);
-                    box(pose, out, blade, 0.12f, 0.008f, 0.028f, color, light);
+                    b.turned(new Matrix4f().translate(x, 0.062f, z).rotateY(angle).translate(0.065f, 0, 0)
+                            .rotateX(0.2f), 0.13f, 0.006f, 0.03f, color);
                 }
-                if (type == 3) { // кольцо защиты из 12 отрезков
-                    for (int i = 0; i < 12; i++) {
-                        Matrix4f ring = new Matrix4f().translate(x, 0.065f, z)
-                                .rotateY((float) (Math.PI * 2 * i / 12)).translate(0, 0, 0.14f);
-                        box(pose, out, ring, 0.076f, 0.03f, 0.012f, color, light);
+                b.at(x, 0.066f, z, 0.018f, 0.014f, 0.018f, METAL);
+                if (type == 3) ring(b, x, 0.062f, z, 0.15f, color);
+            }
+        }
+        if (fuel) engine(b, 0, -0.06f, 0.05f, power, throttle, spin);
+        energy(b, parts, style, 0, 0.07f, 0.02f);
+        stabilizers(b, parts, style, 0.04f, 0.13f);
+        nose(b, parts, style, 0.008f, -0.145f);
+        camera(b, parts, 0, 0.065f, -0.12f);
+        bay(b, parts, -0.07f, -0.04f);
+        // антенна
+        b.turned(new Matrix4f().translate(0, 0.09f, 0.15f).rotateX(0.6f), 0.01f, 0.12f, 0.01f, DARK);
+        b.at(0, 0.14f, 0.185f, 0.025f, 0.025f, 0.025f, 0xE03030);
+    }
+
+    private static void plane(Brush b, float spin, int style, float throttle, int parts, boolean strike) {
+        int body = DroneStyle.color(style, DroneStyle.FRAME);
+        int wingColor = DroneStyle.color(style, DroneStyle.FRONT);
+        int tail = DroneStyle.color(style, DroneStyle.REAR);
+        int wings = Parts.get(parts, Parts.WINGS);
+        int power = Parts.get(parts, Parts.POWER);
+
+        // фюзеляж из трёх секций
+        float fat = strike ? 0.11f : 0.09f;
+        b.at(0, 0, -0.2f, fat * 0.8f, fat * 0.8f, 0.16f, body);
+        b.at(0, 0, 0, fat, fat, 0.26f, body);
+        b.at(0, 0, 0.2f, fat * 0.75f, fat * 0.75f, 0.16f, body);
+
+        if (wings != 0) {
+            float span = new float[]{0.84f, 1.25f, 0.56f, 0.86f}[wings - 1];
+            float chord = new float[]{0.15f, 0.095f, 0.13f, 0.2f}[wings - 1];
+            float thick = wings == 4 ? 0.03f : 0.014f;
+            if (strike) { // треугольное крыло ступенями
+                for (int i = 0; i < 6; i++) {
+                    float width = span * (i + 1) / 6f;
+                    b.at(0, 0, -0.12f + i * chord * 0.34f, width, thick, chord * 0.36f, wingColor);
+                }
+                for (int side = -1; side <= 1; side += 2) {
+                    b.at(side * span / 2, 0.035f, -0.12f + chord * 1.75f, 0.012f, 0.09f, chord * 0.7f, tail);
+                }
+            } else {
+                for (int side = -1; side <= 1; side += 2) {
+                    b.at(side * span / 4, 0.03f, -0.03f, span / 2, thick, chord, wingColor);
+                    b.at(side * (span / 2 - 0.03f), 0.031f, -0.03f, 0.06f, thick + 0.004f, chord + 0.004f, tail);
+                    if (wings == 2) { // законцовки планера
+                        b.at(side * span / 2, 0.065f, -0.03f, 0.012f, 0.075f, chord * 0.8f, tail);
+                    }
+                    if (wings == 4) { // подкосы усиленного крыла
+                        b.turned(new Matrix4f().translate(side * 0.17f, -0.005f, -0.03f).rotateZ(side * 0.24f),
+                                0.27f, 0.014f, 0.025f, METAL);
                     }
                 }
             }
+        }
+        if (!strike) {
+            b.at(0, 0.02f, 0.29f, 0.32f, 0.012f, 0.075f, tail);
+            b.at(0, 0.085f, 0.29f, 0.012f, 0.13f, 0.085f, tail);
+        }
+        float back = 0.29f;
+        if (power > 0 && power < Parts.PETROL) { // электромотор: чем лучше, тем крупнее
+            float size = 0.035f + 0.012f * power;
+            b.at(0, 0, back, size, size, 0.05f, power == 3 ? 0xE0A020 : METAL);
+            propeller(b, spin, back + 0.04f, 0.09f + 0.025f * power, power == 3 ? 3 : 2);
+        } else if (power >= Parts.PETROL) {
+            engine(b, 0, strike ? 0.075f : 0, strike ? 0.16f : back, power, throttle, spin);
+            if (power != Parts.ROCKET) propeller(b, spin, back + 0.07f, 0.18f, power == Parts.RADIO ? 4 : 2);
+        }
+        energy(b, parts, style, 0, fat / 2 + 0.02f, -0.02f);
+        stabilizers(b, parts, style, 0, 0.25f);
+        nose(b, parts, style, 0, -0.29f);
+        camera(b, parts, 0, -fat / 2 - 0.015f, -0.22f);
+        bay(b, parts, -fat / 2 - 0.02f, 0.02f);
+    }
+
+    private static void propeller(Brush b, float spin, float z, float radius, int blades) {
+        for (int i = 0; i < blades; i++) {
+            b.turned(new Matrix4f().translate(0, 0, z).rotateZ(spin + (float) (Math.PI * 2 * i / blades))
+                    .translate(radius / 2, 0, 0), radius, 0.028f, 0.008f, DARK);
+        }
+        b.at(0, 0, z + 0.008f, 0.025f, 0.025f, 0.02f, METAL);
+    }
+
+    private static void engine(Brush b, float x, float y, float z, int power, float throttle, float spin) {
+        if (power == Parts.PETROL) { // блок с ребристыми цилиндрами и выхлопом
+            b.at(x, y, z, 0.07f, 0.06f, 0.1f, 0x55555C);
+            for (int side = -1; side <= 1; side += 2) {
+                for (int i = 0; i < 3; i++) {
+                    b.at(x + side * (0.042f + i * 0.014f), y, z, 0.008f, 0.052f - i * 0.006f, 0.06f, METAL);
+                }
+                b.at(x + side * 0.03f, y - 0.035f, z + 0.06f, 0.018f, 0.018f, 0.07f, 0x6A4A30);
+            }
+        } else if (power == Parts.RADIO) { // светящееся ядро в кольцах
+            b.at(x, y, z, 0.08f, 0.08f, 0.11f, 0x30343A);
+            float pulse = 0.05f + 0.004f * (float) Math.sin(spin * 2);
+            b.glow(x, y, z, 0.084f, pulse, 0.04f, RADIO_GLOW);
+            b.glow(x, y, z, pulse, 0.084f, 0.04f, RADIO_GLOW);
+            for (int i = -1; i <= 1; i += 2) b.at(x, y, z + i * 0.045f, 0.095f, 0.095f, 0.012f, 0xE0C020);
+        } else { // ракетное сопло и пламя
+            b.at(x, y, z, 0.06f, 0.06f, 0.1f, METAL);
+            b.at(x, y, z + 0.065f, 0.08f, 0.08f, 0.03f, DARK);
+            if (throttle > 0.05f) {
+                float length = 0.16f + 0.05f * (float) Math.sin(spin * 7);
+                b.glow(x, y, z + 0.08f + length / 2, 0.045f, 0.045f, length, 0xF08020);
+                b.glow(x, y, z + 0.08f + length / 4, 0.055f, 0.022f, length / 2, 0xFFE060);
+            }
+        }
+    }
+
+    private static void energy(Brush b, int parts, int style, float x, float y, float z) {
+        int energy = Parts.get(parts, Parts.ENERGY);
+        int color = DroneStyle.color(style, DroneStyle.BATTERY_COLOR);
+        switch (energy) {
+            case 1 -> b.at(x, y, z, 0.075f, 0.045f, 0.13f, color);
+            case 2 -> b.at(x, y + 0.008f, z, 0.095f, 0.06f, 0.16f, color);
+            case 3 -> {
+                b.at(x, y + 0.012f, z, 0.105f, 0.07f, 0.18f, color);
+                b.glow(x, y + 0.05f, z, 0.02f, 0.008f, 0.14f, 0x40E0FF);
+            }
+            case 4, 5 -> { // бак со скруглением и крышкой
+                int tank = energy == Parts.TANK_PETROL ? 0xC03828 : 0x505840;
+                b.at(x, y + 0.01f, z, 0.09f, 0.05f, 0.17f, tank);
+                b.at(x, y + 0.01f, z, 0.066f, 0.075f, 0.15f, tank);
+                b.at(x, y + 0.055f, z - 0.04f, 0.028f, 0.018f, 0.028f, METAL);
+                if (energy == Parts.TANK_RADIO) b.glow(x, y + 0.012f, z, 0.094f, 0.012f, 0.1f, RADIO_GLOW);
+            }
+            default -> { }
+        }
+        if (energy != 0) b.at(x, y + 0.004f, z + 0.03f, 0.112f, 0.082f, 0.018f, DARK); // ремешок
+    }
+
+    private static void stabilizers(Brush b, int parts, int style, float y, float z) {
+        int level = Parts.get(parts, Parts.STAB);
+        if (level == 0) return;
+        int color = DroneStyle.color(style, DroneStyle.REAR);
+        float height = 0.03f + 0.018f * level;
+        for (int side = -1; side <= 1; side += 2) {
+            b.turned(new Matrix4f().translate(side * 0.055f, y + height / 2, z).rotateZ(-side * 0.55f),
+                    0.008f, height, 0.06f, color);
+        }
+        if (level == 3) b.glow(0, y + 0.01f, z + 0.035f, 0.02f, 0.012f, 0.012f, 0x40FF60);
+    }
+
+    private static void nose(Brush b, int parts, int style, float y, float z) {
+        int body = DroneStyle.color(style, DroneStyle.FRAME);
+        switch (Parts.get(parts, Parts.NOSE)) {
+            case 1 -> { // обтекатель
+                for (int i = 0; i < 4; i++) {
+                    float size = 0.07f - i * 0.016f;
+                    b.at(0, y, z - i * 0.022f, size, size, 0.024f, body);
+                }
+            }
+            case 2 -> { // бронеплита с клепками
+                b.at(0, y, z, 0.1f, 0.08f, 0.028f, 0x55555C);
+                for (int side = -1; side <= 1; side += 2) b.at(side * 0.035f, y, z - 0.018f, 0.014f, 0.05f, 0.008f, METAL);
+            }
+            case 3 -> { // лёгкая решётка
+                b.at(0, y, z, 0.065f, 0.008f, 0.04f, METAL);
+                b.at(0, y, z, 0.008f, 0.065f, 0.04f, METAL);
+            }
+            case 4 -> { // декоративная морда
+                b.at(0, y, z, 0.075f, 0.06f, 0.035f, DroneStyle.color(style, DroneStyle.FRONT));
+                for (int side = -1; side <= 1; side += 2) {
+                    b.glow(side * 0.02f, y + 0.012f, z - 0.02f, 0.016f, 0.016f, 0.006f, 0xFFFFFF);
+                    b.glow(side * 0.02f, y + 0.012f, z - 0.024f, 0.007f, 0.007f, 0.004f, 0x101010);
+                }
+                b.at(0, y - 0.014f, z - 0.02f, 0.044f, 0.008f, 0.004f, DARK);
+            }
+            default -> { }
+        }
+    }
+
+    private static void camera(Brush b, int parts, float x, float y, float z) {
+        int camera = Parts.get(parts, Parts.CAMERA);
+        if (camera == 0) return;
+        float size = camera == 1 ? 0.045f : 0.065f;
+        b.at(x, y, z, size, size, 0.045f, 0x55555C);
+        b.at(x, y, z - 0.03f, size * 0.65f, size * 0.65f, 0.022f, DARK);
+        b.glow(x, y, z - 0.043f, size * 0.3f, size * 0.3f, 0.005f, camera == 2 ? 0x60A0FF : 0x404060);
+    }
+
+    private static void bay(Brush b, int parts, float y, float z) {
+        int bay = Parts.get(parts, Parts.BAY);
+        if (bay == 0) return;
+        float length = 0.08f + 0.04f * bay;
+        b.at(0, y, z, 0.075f + 0.008f * bay, 0.022f, length, 0x50583C);
+        if (bay == 3) {
+            for (int i = -1; i <= 1; i += 2) b.at(0, y - 0.004f, z + i * length * 0.35f, 0.11f, 0.03f, 0.016f, METAL);
+        }
+    }
+
+    private static void ring(Brush b, float x, float y, float z, float radius, int color) {
+        for (int i = 0; i < 12; i++) {
+            b.turned(new Matrix4f().translate(x, y, z).rotateY((float) (Math.PI * 2 * i / 12)).translate(0, 0, radius),
+                    radius * 0.54f, 0.028f, 0.01f, color);
         }
     }
 
@@ -59,64 +271,6 @@ final class DroneModel {
             float x = (i - (sticks - 1) / 2f) * 0.062f;
             box(pose, out, new Matrix4f().translate(x, -0.09f, 0), 0.055f, 0.055f, 0.2f, 0xD83020, light);
             box(pose, out, new Matrix4f().translate(x, -0.09f, 0), 0.058f, 0.058f, 0.06f, 0xEEEEEE, light);
-        }
-    }
-
-    private static void plane(PoseStack.Pose pose, VertexConsumer out, float spin, float light,
-                              int style, boolean rocket, float throttle) {
-        int body = DroneStyle.color(style, DroneStyle.FRAME);
-        int wing = DroneStyle.color(style, DroneStyle.FRONT);
-        int tail = DroneStyle.color(style, DroneStyle.REAR);
-        // фюзеляж, нос, крылья, хвост
-        box(pose, out, new Matrix4f(), 0.09f, 0.09f, 0.56f, body, light);
-        box(pose, out, new Matrix4f().translate(0, 0, -0.31f), 0.06f, 0.06f, 0.07f, 0x101020, light);
-        box(pose, out, new Matrix4f().translate(0, 0.02f, -0.03f), 0.82f, 0.015f, 0.14f, wing, light);
-        box(pose, out, new Matrix4f().translate(0, 0.02f, 0.24f), 0.32f, 0.012f, 0.08f, tail, light);
-        box(pose, out, new Matrix4f().translate(0, 0.09f, 0.24f), 0.012f, 0.13f, 0.09f, tail, light);
-
-        if (rocket) {
-            box(pose, out, new Matrix4f().translate(0, 0, 0.31f), 0.07f, 0.07f, 0.06f, 0x8A8A92, light);
-            if (throttle > 0.05f) { // пламя мерцает
-                float length = 0.14f + 0.05f * (float) Math.sin(spin * 7);
-                box(pose, out, new Matrix4f().translate(0, 0, 0.34f + length / 2), 0.05f, 0.05f, length, 0xF08020, 1f);
-                box(pose, out, new Matrix4f().translate(0, 0, 0.34f + length / 4), 0.056f, 0.025f, length / 2, 0xFFE060, 1f);
-            }
-        } else { // толкающий винт сзади
-            box(pose, out, new Matrix4f().translate(0, 0, 0.29f), 0.05f, 0.05f, 0.03f, 0x8A8A92, light);
-            int blades = DroneStyle.get(style, DroneStyle.PROP) == 1 ? 3 : 2;
-            for (int i = 0; i < blades; i++) {
-                Matrix4f blade = new Matrix4f().translate(0, 0, 0.31f)
-                        .rotateZ(spin + (float) (Math.PI * 2 * i / blades)).translate(0.07f, 0, 0);
-                box(pose, out, blade, 0.14f, 0.026f, 0.008f, 0x202024, light);
-            }
-        }
-    }
-
-    private static void battery(PoseStack.Pose pose, VertexConsumer out, float light, int style) {
-        int color = DroneStyle.color(style, DroneStyle.BATTERY_COLOR);
-        switch (DroneStyle.get(style, DroneStyle.BATTERY)) {
-            case 1 -> box(pose, out, new Matrix4f().translate(0, 0.07f, 0.02f), 0.13f, 0.09f, 0.21f, color, light);
-            case 2 -> {
-                for (int side = -1; side <= 1; side += 2) {
-                    box(pose, out, new Matrix4f().translate(side * 0.038f, 0.055f, 0.02f),
-                            0.062f, 0.06f, 0.18f, color, light);
-                }
-            }
-            default -> box(pose, out, new Matrix4f().translate(0, 0.055f, 0.02f), 0.10f, 0.06f, 0.16f, color, light);
-        }
-        // ремешок
-        box(pose, out, new Matrix4f().translate(0, 0.07f, 0.04f), 0.142f, 0.095f, 0.025f, 0x151515, light);
-    }
-
-    private static void camera(PoseStack.Pose pose, VertexConsumer out, float light, int type) {
-        Matrix4f mount = new Matrix4f().translate(0, 0.04f, -0.13f).rotateX(0.35f);
-        float size = type == 0 ? 0.055f : 0.08f;
-        box(pose, out, mount, size, size, 0.06f, 0x55555C, light);
-        box(pose, out, new Matrix4f(mount).translate(0, 0, -0.04f), size / 2, size / 2, 0.025f, 0x101020, light);
-        if (type == 2) { // экшн-камера сверху
-            Matrix4f action = new Matrix4f(mount).translate(0, 0.075f, 0.01f);
-            box(pose, out, action, 0.11f, 0.075f, 0.055f, 0x18181C, light);
-            box(pose, out, new Matrix4f(action).translate(0.025f, 0, -0.035f), 0.045f, 0.045f, 0.02f, 0x506080, light);
         }
     }
 

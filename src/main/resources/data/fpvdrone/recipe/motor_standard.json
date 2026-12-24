@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CRC",
+    "CMC",
+    " I "
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "R": "minecraft:redstone",
+    "M": "fpvdrone:motor_small",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "fpvdrone:motor_standard"
+  }
+}

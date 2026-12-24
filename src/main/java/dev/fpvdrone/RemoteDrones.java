@@ -14,6 +14,7 @@ final class RemoteDrones {
         float throttle;
         int style;
         int tnt;
+        int parts;
         long received;
 
         float alpha() {
@@ -54,6 +55,7 @@ final class RemoteDrones {
         r.throttle = s.throttle();
         r.style = s.style();
         r.tnt = s.tnt();
+        r.parts = s.parts();
         r.received = System.nanoTime();
     }
 

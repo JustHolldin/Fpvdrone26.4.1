@@ -61,7 +61,7 @@ public final class DroneStyle {
     }
 
     static final int QUAD = 0, PLANE = 1, ROCKET = 2;
-    static final String[] TYPES = {"FPV квадрик", "Планер моторный", "Планер ракетный"};
+    static final String[] TYPES = {"Квадрокоптер", "Планер", "Ударный"};
 
     static int type(int style) {
         return ((style >>> 29) & 3) % TYPES.length;
