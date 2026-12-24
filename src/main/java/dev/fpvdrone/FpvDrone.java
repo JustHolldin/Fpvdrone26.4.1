@@ -96,6 +96,12 @@ public final class FpvDrone implements ModInitializer {
             output.accept(radioCell);
         });
 
+        // без этого рецептов мода не видно в книге рецептов
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> handler.player.awardRecipes(
+                server.getRecipeManager().getRecipes().stream()
+                        .filter(r -> r.id().identifier().getNamespace().equals("fpvdrone"))
+                        .toList()));
+
         PayloadTypeRegistry.serverboundPlay().register(DroneC2S.TYPE, DroneC2S.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(DroneS2C.TYPE, DroneS2C.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Net.Launch.TYPE, Net.Launch.CODEC);
