@@ -56,8 +56,8 @@ record Assembly(ItemStack result, List<ItemStack> removed) {
             charge = 1;
         }
         ItemStack result = drone.copyWithCount(1);
-        if (Parts.get(parts, Parts.BAY) == 0 && DroneItem.tnt(result) > 0) return NOTHING;
-        DroneItem.write(result, parts, Math.min(DroneItem.tnt(result), DroneItem.capacity(parts)), charge);
+        if (DroneItem.tnt(result) > DroneItem.capacity(parts)) return NOTHING; // ТНТ не должен пропадать
+        DroneItem.write(result, parts, DroneItem.tnt(result), charge);
         return new Assembly(result, removed);
     }
 

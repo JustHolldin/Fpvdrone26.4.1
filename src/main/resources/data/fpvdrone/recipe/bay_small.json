@@ -3,10 +3,11 @@
   "category": "equipment",
   "pattern": [
     "I I",
-    "III"
+    "ICI"
   ],
   "key": {
-    "I": "minecraft:iron_ingot"
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:copper_ingot"
   },
   "result": {
     "id": "fpvdrone:bay_small"

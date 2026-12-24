@@ -2,11 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "III",
+    "IOI",
     "III"
   ],
   "key": {
-    "I": "minecraft:iron_ingot"
+    "I": "minecraft:iron_ingot",
+    "O": "minecraft:obsidian"
   },
   "result": {
     "id": "fpvdrone:nose_reinforced"
