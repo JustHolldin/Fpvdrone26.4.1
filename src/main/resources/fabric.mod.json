@@ -10,6 +10,9 @@
     ],
     "client": [
       "dev.fpvdrone.FpvDroneClient"
+    ],
+    "rei_client": [
+      "dev.fpvdrone.FpvDroneReiPlugin"
     ]
   },
   "mixins": [
@@ -20,5 +23,8 @@
     "minecraft": "~26.4",
     "fabric-api": "*",
     "java": ">=25"
+  },
+  "suggests": {
+    "roughlyenoughitems": "*"
   }
 }

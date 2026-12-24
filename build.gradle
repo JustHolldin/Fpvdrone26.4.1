@@ -2,6 +2,14 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.19-SNAPSHOT'
 }
 
+repositories {
+    maven { url = 'https://api.modrinth.com/maven' }
+}
+
+configurations {
+    reiMath
+}
+
 version = '3.0.0'
 group = 'dev.fpvdrone'
 
@@ -9,6 +17,22 @@ dependencies {
     minecraft "com.mojang:minecraft:26.4.1"
     implementation "net.fabricmc:fabric-loader:0.20.1"
     implementation "net.fabricmc.fabric-api:fabric-api:0.170.1+26.4.1"
+    compileOnly "maven.modrinth:rei:26.4.827+fabric"
+    compileOnly "maven.modrinth:architectury-api:23.3.6+fabric"
+    reiMath "maven.modrinth:cloth-config:26.4.173+fabric"
+    compileOnly files("$buildDir/rei-api/basic-math-0.6.1.jar")
+}
+
+tasks.register('extractReiMath', Copy) {
+    from zipTree(configurations.reiMath.singleFile)
+    include 'META-INF/jars/basic-math-0.6.1.jar'
+    eachFile { path = name }
+    includeEmptyDirs = false
+    into "$buildDir/rei-api"
+}
+
+tasks.named('compileJava').configure {
+    dependsOn tasks.named('extractReiMath')
 }
 
 java {
