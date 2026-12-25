@@ -103,6 +103,20 @@ public final class FpvDroneClient implements ClientModInitializer {
                         (pose, buffer) -> DroneModel.draw(pose, buffer, spin, 1f, style, 1f, parts));
                 stack.popPose();
             }
+
+            if (DroneModuleScreen.previewActive && DroneModuleScreen.previewPosition != null) {
+                Vec3 p = DroneModuleScreen.previewPosition;
+                stack.pushPose();
+                stack.translate(p.x - camera.x, p.y - camera.y, p.z - camera.z);
+                stack.rotate(new Quaternionf().rotationY(DroneModuleScreen.previewRotation()));
+                stack.scale(1.35f, 1.35f, 1.35f);
+                int style = DroneModuleScreen.previewStyle;
+                int parts = DroneModuleScreen.previewParts;
+                float spin = (float) ((time * 2.5) % (Math.PI * 2));
+                context.submitNodeCollector().submitCustomGeometry(stack, RenderTypes.debugFilledBox(),
+                        (pose, buffer) -> DroneModel.draw(pose, buffer, spin, 1f, style, 0f, parts));
+                stack.popPose();
+            }
         });
     }
 

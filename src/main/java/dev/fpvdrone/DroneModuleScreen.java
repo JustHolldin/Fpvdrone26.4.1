@@ -6,8 +6,14 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.phys.Vec3;
 
 final class DroneModuleScreen extends AbstractContainerScreen<DroneModuleMenu> {
+    static Vec3 previewPosition;
+    static int previewParts;
+    static int previewStyle;
+    static boolean previewActive;
+    private static float previewRotation;
     private static final int PANEL = 0xFF1B1F22;
     private static final int PANEL_RAISED = 0xFF282D31;
     private static final int EDGE = 0xFF444B50;
@@ -29,17 +35,22 @@ final class DroneModuleScreen extends AbstractContainerScreen<DroneModuleMenu> {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor g) {
-        super.extractBackground(g);
-        g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF111416);
+        updatePreview();
+        g.fill(leftPos, topPos, leftPos + imageWidth, topPos + 8, 0xFF111416);
+        g.fill(leftPos, topPos + 160, leftPos + imageWidth, topPos + imageHeight, 0xFF111416);
         // Dark industrial panel, thin separators, and restrained orange status accents.
-        g.fill(leftPos + 8, topPos + 8, leftPos + 262, topPos + 160, PANEL);
+        g.fill(leftPos + 8, topPos + 8, leftPos + 262, topPos + 29, PANEL);
+        g.fill(leftPos + 8, topPos + 29, leftPos + 70, topPos + 160, PANEL);
+        g.fill(leftPos + 200, topPos + 29, leftPos + 262, topPos + 160, PANEL);
+        g.fill(leftPos + 70, topPos + 118, leftPos + 200, topPos + 160, PANEL);
+        g.fill(leftPos + 70, topPos + 29, leftPos + 200, topPos + 118, 0x501B1F22);
         border(g, 8, 8, 254, 152, EDGE);
         g.fill(leftPos + 9, topPos + 9, leftPos + 261, topPos + 22, 0xFF111416);
         g.fill(leftPos + 9, topPos + 22, leftPos + 261, topPos + 23, ORANGE);
         g.fill(leftPos + 12, topPos + 28, leftPos + 258, topPos + 29, 0xFF343A3E);
         g.fill(leftPos + 12, topPos + 118, leftPos + 258, topPos + 119, 0xFF343A3E);
         for (int x = 16; x < 258; x += 12) {
-            g.fill(leftPos + x, topPos + 30, leftPos + x + 1, topPos + 158, 0x181A2023);
+            if (x < 70 || x > 198) g.fill(leftPos + x, topPos + 30, leftPos + x + 1, topPos + 158, 0x181A2023);
         }
         g.text(Minecraft.getInstance().font, Component.translatable("screen.fpvdrone.module.header"),
                 leftPos + 14, topPos + 12, 0xFFE6E8E9);
@@ -81,6 +92,31 @@ final class DroneModuleScreen extends AbstractContainerScreen<DroneModuleMenu> {
         label(g, "screen.fpvdrone.module.booster", 182, 127, MUTED);
         label(g, "screen.fpvdrone.module.mesh", 230, 127, MUTED);
         label(g, "screen.fpvdrone.module.result", 126, 93, ORANGE);
+    }
+
+    private void updatePreview() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) {
+            previewActive = false;
+            return;
+        }
+        previewActive = true;
+        previewParts = menu.previewParts();
+        previewStyle = menu.previewStyle();
+        Vec3 look = mc.player.getLookAngle();
+        previewPosition = mc.player.getEyePosition().add(look.scale(2.2)).add(0, 0.62, 0);
+        previewRotation += 0.006f;
+    }
+
+    static float previewRotation() {
+        return previewRotation;
+    }
+
+    @Override
+    public void removed() {
+        previewActive = false;
+        previewPosition = null;
+        super.removed();
     }
 
     private void label(GuiGraphicsExtractor g, String key, int x, int y, int color) {

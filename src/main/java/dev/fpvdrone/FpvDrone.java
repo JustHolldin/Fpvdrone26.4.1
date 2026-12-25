@@ -198,8 +198,8 @@ public final class FpvDrone implements ModInitializer {
                 || !level.isLoaded(BlockPos.containing(at.x(), at.y(), at.z()))) return;
 
         FLIGHTS.remove(player.getUUID());
-        // 1 ТНТ как обычный, 32 примерно втрое мощнее по радиусу
-        float power = 4f * (float) Math.cbrt(tnt);
+        // Four times the previous TNT explosion strength.
+        float power = 16f * (float) Math.cbrt(tnt);
         level.explode(null, at.x(), at.y(), at.z(), power, Level.ExplosionInteraction.TNT);
         Net.Boom boom = new Net.Boom(at.x(), at.y(), at.z(), tnt);
         for (ServerPlayer other : PlayerLookup.level(level)) {

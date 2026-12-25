@@ -20,7 +20,7 @@ final class Explosions {
             x = boom.x();
             y = boom.y();
             z = boom.z();
-            size = Math.cbrt(Math.max(1, boom.tnt()));   // 1..3.2
+            size = 4 * Math.cbrt(Math.max(1, boom.tnt()));   // visual radius follows the 4x stronger blast
         }
     }
 
