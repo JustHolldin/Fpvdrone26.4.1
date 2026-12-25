@@ -148,6 +148,12 @@ public final class FpvDroneClient implements ClientModInitializer {
             wasActive = false; // дрон уничтожен, возвращать нечего
             Drone.stop(mc);
         }
+        if (Drone.active && Drone.crashed && Drone.tnt == 0
+                && ClientPlayNetworking.canSend(Net.Crash.TYPE)) {
+            ClientPlayNetworking.send(new Net.Crash(Drone.pos.x, Drone.pos.y, Drone.pos.z));
+            wasActive = false; // дрон разрушен; сервер решает, какие модули уцелели
+            Drone.stop(mc);
+        }
         if (wasActive && !Drone.active && mc.getConnection() != null
                 && ClientPlayNetworking.canSend(Net.Recall.TYPE)) {
             ClientPlayNetworking.send(new Net.Recall(Drone.charge));

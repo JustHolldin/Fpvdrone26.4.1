@@ -30,6 +30,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.item.ItemEntity;
 
 /** Общая часть: предметы, запуск, взрыв и пересылка положения дрона. */
 public final class FpvDrone implements ModInitializer {
@@ -107,6 +108,7 @@ public final class FpvDrone implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(Net.Launch.TYPE, Net.Launch.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Net.Recall.TYPE, Net.Recall.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Net.Detonate.TYPE, Net.Detonate.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(Net.Crash.TYPE, Net.Crash.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Net.Launched.TYPE, Net.Launched.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Net.Boom.TYPE, Net.Boom.CODEC);
 
@@ -125,6 +127,8 @@ public final class FpvDrone implements ModInitializer {
                 (payload, context) -> giveBack(context.player(), payload.charge()));
         ServerPlayNetworking.registerGlobalReceiver(Net.Detonate.TYPE,
                 (payload, context) -> detonate(context.player(), payload));
+        ServerPlayNetworking.registerGlobalReceiver(Net.Crash.TYPE,
+                (payload, context) -> crash(context.player(), payload));
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> giveBack(handler.player, 1f));
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> FLIGHTS.remove(entity.getUUID()));
@@ -198,6 +202,29 @@ public final class FpvDrone implements ModInitializer {
                     && ServerPlayNetworking.canSend(other, Net.Boom.TYPE)) {
                 ServerPlayNetworking.send(other, boom);
             }
+        }
+    }
+
+    private static void crash(ServerPlayer player, Net.Crash at) {
+        Flight flight = FLIGHTS.get(player.getUUID());
+        if (flight == null) return;
+        ServerLevel level = player.level();
+        double limit = (level.getServer().getPlayerList().getViewDistance() + 2) * 16;
+        double dx = at.x() - player.getX(), dz = at.z() - player.getZ();
+        if (flight.creative()) {
+            FLIGHTS.remove(player.getUUID());
+            return;
+        }
+        if (!(dx * dx + dz * dz <= limit * limit) || !(Math.abs(at.y()) < 2000)
+                || !level.isLoaded(BlockPos.containing(at.x(), at.y(), at.z()))) return;
+
+        FLIGHTS.remove(player.getUUID());
+        int parts = DroneItem.parts(flight.stack());
+        for (int slot = 0; slot < Parts.SLOTS; slot++) {
+            int value = Parts.get(parts, slot);
+            if (value == 0 || level.getRandom().nextFloat() >= 0.25f) continue;
+            ItemStack module = new ItemStack(module(slot, value));
+            level.addFreshEntity(new ItemEntity(level, at.x(), at.y(), at.z(), module));
         }
     }
 }

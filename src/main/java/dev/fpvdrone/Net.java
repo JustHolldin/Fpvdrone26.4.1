@@ -67,6 +67,23 @@ final class Net {
         }
     }
 
+    /** A non-explosive drone was destroyed on impact; the server decides module drops. */
+    record Crash(double x, double y, double z) implements CustomPacketPayload {
+        static final Type<Crash> TYPE = Net.type("crash");
+        static final StreamCodec<RegistryFriendlyByteBuf, Crash> CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeDouble(p.x);
+                    buf.writeDouble(p.y);
+                    buf.writeDouble(p.z);
+                },
+                buf -> new Crash(buf.readDouble(), buf.readDouble(), buf.readDouble()));
+
+        @Override
+        public Type<Crash> type() {
+            return TYPE;
+        }
+    }
+
     /** Всем вокруг: нарисовать взрыв. */
     record Boom(double x, double y, double z, int tnt) implements CustomPacketPayload {
         static final Type<Boom> TYPE = Net.type("boom");

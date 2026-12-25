@@ -13,6 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.level.Level;
 
 /** Дрон как предмет. ПКМ с ТНТ в левой руке подвешивает заряд. */
@@ -87,6 +89,17 @@ public final class DroneItem extends Item {
                 if (!player.getAbilities().instabuild) {
                     player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TNT, current));
                 }
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if (player.isShiftKeyDown() && current == 0) {
+            if (!level.isClientSide()) {
+                ItemStack initialDrone = drone.copyWithCount(1);
+                var opened = player.openMenu(new SimpleMenuProvider(
+                        (id, inventory, p) -> new DroneTableMenu(
+                                id, inventory, ContainerLevelAccess.NULL, initialDrone, true),
+                        Component.literal("Модули дрона")));
+                if (opened.isPresent()) drone.shrink(1);
             }
             return InteractionResult.SUCCESS;
         }

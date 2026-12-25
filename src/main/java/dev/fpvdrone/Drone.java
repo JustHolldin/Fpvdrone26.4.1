@@ -225,19 +225,21 @@ public final class Drone {
         double x = pos.x, y = pos.y, z = pos.z;
         float impact = 0;
         boolean ground = false;
+        boolean touchedBlock = false;
 
         if (free(mc, x + vel.x * dt, y, z)) x += vel.x * dt;
-        else { impact = Math.max(impact, Math.abs(vel.x)); vel.x *= -0.25f; }
+        else { touchedBlock = true; impact = Math.max(impact, Math.abs(vel.x)); vel.x *= -0.25f; }
 
         if (free(mc, x, y + vel.y * dt, z)) y += vel.y * dt;
         else {
+            touchedBlock = true;
             impact = Math.max(impact, Math.abs(vel.y));
             ground = vel.y < 0;
             vel.y = Math.abs(vel.y) > 2 ? vel.y * -0.25f : 0;
         }
 
         if (free(mc, x, y, z + vel.z * dt)) z += vel.z * dt;
-        else { impact = Math.max(impact, Math.abs(vel.z)); vel.z *= -0.25f; }
+        else { touchedBlock = true; impact = Math.max(impact, Math.abs(vel.z)); vel.z *= -0.25f; }
 
         if (ground) {
             float friction = Math.max(0, 1 - (type() == DroneStyle.QUAD ? 8 : 1.5f) * dt);
@@ -250,7 +252,10 @@ public final class Drone {
                 rot.slerp(level, Math.min(1, 6 * dt));
             }
         }
-        if (impact > specs.crashSpeed() && DroneStyle.crashes()) {
+        AABB droneBox = new AABB(x - HX, y - HY, z - HX, x + HX, y + HY, z + HX);
+        boolean touchedEntity = !mc.level.getEntities(mc.player, droneBox,
+                entity -> entity.isAlive() && entity.isPickable()).isEmpty();
+        if (DroneStyle.crashes() && (touchedBlock || touchedEntity || impact > specs.crashSpeed())) {
             crashed = true;
             throttle = 0;
         }
