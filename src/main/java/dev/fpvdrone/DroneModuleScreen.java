@@ -21,10 +21,10 @@ final class DroneModuleScreen extends AbstractContainerScreen<DroneModuleMenu> {
     private static final int MUTED = 0xFF9BA3A8;
 
     DroneModuleScreen(DroneModuleMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 270, 270);
+        super(menu, inventory, title, 320, 292);
         titleLabelX = 0;
         titleLabelY = 0;
-        inventoryLabelY = 165;
+        inventoryLabelY = 192;
     }
 
     @Override
@@ -37,33 +37,29 @@ final class DroneModuleScreen extends AbstractContainerScreen<DroneModuleMenu> {
     public void extractBackground(GuiGraphicsExtractor g) {
         updatePreview();
         g.fill(leftPos, topPos, leftPos + imageWidth, topPos + 8, 0xFF111416);
-        g.fill(leftPos, topPos + 160, leftPos + imageWidth, topPos + imageHeight, 0xFF111416);
-        // Dark industrial panel, thin separators, and restrained orange status accents.
-        g.fill(leftPos + 8, topPos + 8, leftPos + 262, topPos + 29, PANEL);
-        g.fill(leftPos + 8, topPos + 29, leftPos + 70, topPos + 160, PANEL);
-        g.fill(leftPos + 200, topPos + 29, leftPos + 262, topPos + 160, PANEL);
-        g.fill(leftPos + 70, topPos + 118, leftPos + 200, topPos + 160, PANEL);
-        g.fill(leftPos + 70, topPos + 29, leftPos + 200, topPos + 118, 0x501B1F22);
-        border(g, 8, 8, 254, 152, EDGE);
-        g.fill(leftPos + 9, topPos + 9, leftPos + 261, topPos + 22, 0xFF111416);
-        g.fill(leftPos + 9, topPos + 22, leftPos + 261, topPos + 23, ORANGE);
-        g.fill(leftPos + 12, topPos + 28, leftPos + 258, topPos + 29, 0xFF343A3E);
-        g.fill(leftPos + 12, topPos + 118, leftPos + 258, topPos + 119, 0xFF343A3E);
-        for (int x = 16; x < 258; x += 12) {
-            if (x < 70 || x > 198) g.fill(leftPos + x, topPos + 30, leftPos + x + 1, topPos + 158, 0x181A2023);
+        g.fill(leftPos, topPos + 196, leftPos + imageWidth, topPos + imageHeight, 0xFF111416);
+        // A wide, balanced workbench: component rails flank a clear 3D preview bay.
+        g.fill(leftPos + 8, topPos + 8, leftPos + 312, topPos + 30, PANEL);
+        g.fill(leftPos + 8, topPos + 30, leftPos + 68, topPos + 196, PANEL);
+        g.fill(leftPos + 252, topPos + 30, leftPos + 312, topPos + 196, PANEL);
+        g.fill(leftPos + 68, topPos + 155, leftPos + 252, topPos + 196, PANEL);
+        g.fill(leftPos + 68, topPos + 30, leftPos + 252, topPos + 155, 0x501B1F22);
+        border(g, 8, 8, 304, 188, EDGE);
+        g.fill(leftPos + 9, topPos + 9, leftPos + 311, topPos + 22, 0xFF111416);
+        g.fill(leftPos + 9, topPos + 22, leftPos + 311, topPos + 23, ORANGE);
+        g.fill(leftPos + 12, topPos + 29, leftPos + 308, topPos + 30, 0xFF343A3E);
+        g.fill(leftPos + 12, topPos + 155, leftPos + 308, topPos + 156, 0xFF343A3E);
+        for (int x = 16; x < 308; x += 12) {
+            if (x < 68 || x > 248) g.fill(leftPos + x, topPos + 31, leftPos + x + 1, topPos + 194, 0x181A2023);
         }
         g.text(Minecraft.getInstance().font, Component.translatable("screen.fpvdrone.module.header"),
                 leftPos + 14, topPos + 12, 0xFFE6E8E9);
-        g.text(Minecraft.getInstance().font, "FPV / MOD BAY", leftPos + 194, topPos + 12, ORANGE);
+        g.text(Minecraft.getInstance().font, "FPV / MOD BAY", leftPos + 244, topPos + 12, ORANGE);
 
-        // Ring around the airframe socket and short circuit-like traces to the bays.
-        border(g, 122, 66, 24, 24, ORANGE);
-        g.fill(leftPos + 133, topPos + 62, leftPos + 135, topPos + 66, ORANGE);
-        g.fill(leftPos + 133, topPos + 90, leftPos + 135, topPos + 95, ORANGE);
-        g.fill(leftPos + 46, topPos + 55, leftPos + 47, topPos + 65, EDGE);
-        g.fill(leftPos + 46, topPos + 94, leftPos + 47, topPos + 103, EDGE);
-        g.fill(leftPos + 222, topPos + 55, leftPos + 223, topPos + 65, EDGE);
-        g.fill(leftPos + 222, topPos + 94, leftPos + 223, topPos + 103, EDGE);
+        // Preview frame and matching rail accents.
+        border(g, 144, 72, 32, 32, ORANGE);
+        g.fill(leftPos + 67, topPos + 43, leftPos + 68, topPos + 145, EDGE);
+        g.fill(leftPos + 252, topPos + 43, leftPos + 253, topPos + 145, EDGE);
 
         for (Slot slot : menu.slots) {
             if (!slot.isActive()) continue;
@@ -73,25 +69,25 @@ final class DroneModuleScreen extends AbstractContainerScreen<DroneModuleMenu> {
             g.fill(x, y, x + 16, y + 1, 0xFF626A70);
         }
         if (menu.isQuad()) {
-            label(g, "screen.fpvdrone.module.quad_note", 30, 60, ORANGE);
+            label(g, "screen.fpvdrone.module.quad_note", 76, 110, ORANGE);
         } else {
-            label(g, "screen.fpvdrone.module.wing_left", 38, 59, MUTED);
-            label(g, "screen.fpvdrone.module.wing_right", 214, 59, MUTED);
-            label(g, "screen.fpvdrone.module.nose", 38, 93, MUTED);
+            label(g, "screen.fpvdrone.module.wing_left", 32, 68, MUTED);
+            label(g, "screen.fpvdrone.module.wing_right", 276, 68, MUTED);
+            label(g, "screen.fpvdrone.module.nose", 32, 110, MUTED);
         }
-        label(g, "screen.fpvdrone.module.drone", 124, 57, MUTED);
-        label(g, "screen.fpvdrone.module.engine", 38, 24, MUTED);
-        label(g, "screen.fpvdrone.module.energy", 86, 24, MUTED);
-        label(g, "screen.fpvdrone.module.stabilizer", 182, 24, MUTED);
-        label(g, "screen.fpvdrone.module.bay", 230, 24, MUTED);
-        label(g, "screen.fpvdrone.module.refuel", 230, 59, MUTED);
-        label(g, "screen.fpvdrone.module.camera", 214, 93, MUTED);
-        label(g, "screen.fpvdrone.module.computer", 38, 127, MUTED);
-        label(g, "screen.fpvdrone.module.gps", 86, 127, MUTED);
-        label(g, "screen.fpvdrone.module.radio", 134, 127, MUTED);
-        label(g, "screen.fpvdrone.module.booster", 182, 127, MUTED);
-        label(g, "screen.fpvdrone.module.mesh", 230, 127, MUTED);
-        label(g, "screen.fpvdrone.module.result", 126, 93, ORANGE);
+        label(g, "screen.fpvdrone.module.drone", 160, 64, MUTED);
+        label(g, "screen.fpvdrone.module.engine", 32, 27, MUTED);
+        label(g, "screen.fpvdrone.module.energy", 84, 27, MUTED);
+        label(g, "screen.fpvdrone.module.stabilizer", 228, 27, MUTED);
+        label(g, "screen.fpvdrone.module.bay", 276, 27, MUTED);
+        label(g, "screen.fpvdrone.module.refuel", 276, 152, MUTED);
+        label(g, "screen.fpvdrone.module.camera", 276, 110, MUTED);
+        label(g, "screen.fpvdrone.module.computer", 32, 152, MUTED);
+        label(g, "screen.fpvdrone.module.gps", 84, 152, MUTED);
+        label(g, "screen.fpvdrone.module.radio", 136, 152, MUTED);
+        label(g, "screen.fpvdrone.module.booster", 188, 152, MUTED);
+        label(g, "screen.fpvdrone.module.mesh", 240, 152, MUTED);
+        label(g, "screen.fpvdrone.module.result", 160, 146, ORANGE);
     }
 
     private void updatePreview() {
@@ -120,7 +116,9 @@ final class DroneModuleScreen extends AbstractContainerScreen<DroneModuleMenu> {
     }
 
     private void label(GuiGraphicsExtractor g, String key, int x, int y, int color) {
-        g.text(Minecraft.getInstance().font, Component.translatable(key), leftPos + x, topPos + y, color);
+        var font = Minecraft.getInstance().font;
+        Component text = Component.translatable(key);
+        g.text(font, text, leftPos + x - font.width(text) / 2, topPos + y, color);
     }
 
     private void border(GuiGraphicsExtractor g, int x, int y, int width, int height, int color) {

@@ -17,8 +17,8 @@ final class DroneModuleMenu extends AbstractContainerMenu {
             Parts.BAY, Parts.CAMERA, Parts.COMPUTER, Parts.GPS, Parts.RADIO_MODULE, Parts.BOOSTER, Parts.MESH, -1
     };
     private static final int[][] POSITIONS = {
-            {126, 70}, {38, 36}, {86, 36}, {38, 70}, {214, 70}, {182, 36}, {38, 104},
-            {230, 36}, {214, 104}, {38, 138}, {86, 138}, {134, 138}, {182, 138}, {230, 138}, {230, 70}
+            {152, 82}, {24, 40}, {76, 40}, {24, 82}, {268, 82}, {220, 40}, {24, 124},
+            {268, 40}, {268, 124}, {24, 166}, {76, 166}, {128, 166}, {180, 166}, {232, 166}, {268, 166}
     };
 
     private final SimpleContainer result = new SimpleContainer(1);
@@ -36,24 +36,6 @@ final class DroneModuleMenu extends AbstractContainerMenu {
 
     DroneModuleMenu(int id, Inventory inventory, ItemStack initialDrone) {
         super(FpvDrone.moduleMenu, id);
-        if (!initialDrone.isEmpty()) {
-            ItemStack base = initialDrone.copyWithCount(1);
-            int installed = DroneItem.parts(base);
-            DroneItem.write(base, 0, DroneItem.tnt(base), DroneItem.charge(base));
-            grid.setItem(0, base);
-            int[] sockets = {1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13};
-            int[] partSlots = {Parts.POWER, Parts.ENERGY, Parts.STAB, Parts.NOSE, Parts.BAY,
-                    Parts.CAMERA, Parts.COMPUTER, Parts.GPS, Parts.RADIO_MODULE, Parts.BOOSTER, Parts.MESH};
-            for (int i = 0; i < sockets.length; i++) {
-                int value = Parts.get(installed, partSlots[i]);
-                if (value > 0) grid.setItem(sockets[i], new ItemStack(FpvDrone.module(partSlots[i], value)));
-            }
-            int wing = Parts.get(installed, Parts.WINGS);
-            if (wing > 0 && !isQuad()) {
-                grid.setItem(3, new ItemStack(FpvDrone.module(Parts.WINGS, wing)));
-                grid.setItem(4, new ItemStack(FpvDrone.module(Parts.WINGS, wing)));
-            }
-        }
         for (int socket = 0; socket < INPUTS; socket++) {
             int index = socket;
             addSlot(new Slot(grid, index, POSITIONS[index][0], POSITIONS[index][1], Slot.Section.INPUT) {
@@ -76,9 +58,19 @@ final class DroneModuleMenu extends AbstractContainerMenu {
                 public boolean isActive() {
                     return (index != 3 && index != 4 && index != 6) || !isQuad();
                 }
+
+                @Override
+                public void setByPlayer(ItemStack stack) {
+                    if (index == 0 && stack.getItem() instanceof DroneItem) {
+                        super.setByPlayer(stack);
+                        loadDrone(getItem());
+                    } else {
+                        super.setByPlayer(stack);
+                    }
+                }
             });
         }
-        addSlot(new Slot(result, 0, 126, 104, Slot.Section.RESULT) {
+        addSlot(new Slot(result, 0, 152, 124, Slot.Section.RESULT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
@@ -90,7 +82,31 @@ final class DroneModuleMenu extends AbstractContainerMenu {
                 super.onTake(player, taken);
             }
         });
-        addStandardInventorySlots(inventory, 8, 180);
+        addStandardInventorySlots(inventory, 8, 208);
+        if (!initialDrone.isEmpty()) loadDrone(initialDrone);
+    }
+
+    private void loadDrone(ItemStack source) {
+        ItemStack base = source.copyWithCount(1);
+        int installed = DroneItem.parts(base);
+        DroneItem.write(base, 0, DroneItem.tnt(base), DroneItem.charge(base));
+        grid.setItem(0, base);
+        int[] sockets = {1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13};
+        int[] partSlots = {Parts.POWER, Parts.ENERGY, Parts.STAB, Parts.NOSE, Parts.BAY,
+                Parts.CAMERA, Parts.COMPUTER, Parts.GPS, Parts.RADIO_MODULE, Parts.BOOSTER, Parts.MESH};
+        boolean quad = ((DroneItem) source.getItem()).kind == DroneStyle.QUAD;
+        for (int i = 0; i < sockets.length; i++) {
+            int value = Parts.get(installed, partSlots[i]);
+            if (value > 0 && (!quad || partSlots[i] != Parts.NOSE) && grid.getItem(sockets[i]).isEmpty()) {
+                grid.setItem(sockets[i], new ItemStack(FpvDrone.module(partSlots[i], value)));
+            }
+        }
+        int wing = Parts.get(installed, Parts.WINGS);
+        if (wing > 0 && !quad && grid.getItem(3).isEmpty() && grid.getItem(4).isEmpty()) {
+            grid.setItem(3, new ItemStack(FpvDrone.module(Parts.WINGS, wing)));
+            grid.setItem(4, new ItemStack(FpvDrone.module(Parts.WINGS, wing)));
+        }
+        refresh();
     }
 
     boolean isQuad() {
