@@ -20,22 +20,13 @@ final class DroneTableMenu extends AbstractContainerMenu {
             DroneTableMenu.this.refresh();
         }
     };
-    private final boolean returnGridDirectly;
-
     DroneTableMenu(int id, Inventory inventory) {
-        this(id, inventory, ContainerLevelAccess.NULL, ItemStack.EMPTY, false);
+        this(id, inventory, ContainerLevelAccess.NULL);
     }
 
     DroneTableMenu(int id, Inventory inventory, ContainerLevelAccess access) {
-        this(id, inventory, access, ItemStack.EMPTY, false);
-    }
-
-    DroneTableMenu(int id, Inventory inventory, ContainerLevelAccess access,
-                   ItemStack initialDrone, boolean returnGridDirectly) {
         super(FpvDrone.tableMenu, id);
         this.access = access;
-        this.returnGridDirectly = returnGridDirectly;
-        if (!initialDrone.isEmpty()) grid.setItem(0, initialDrone.copyWithCount(1));
         for (int i = 0; i < 25; i++) addSlot(new Slot(grid, i, 26 + i % 5 * 18, 18 + i / 5 * 18, Slot.Section.INPUT));
         addSlot(new Slot(result, 0, 140, 54, Slot.Section.RESULT) {
             @Override
@@ -96,7 +87,6 @@ final class DroneTableMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        if (returnGridDirectly) clearContainer(player, grid);
-        else access.execute((level, pos) -> clearContainer(player, grid));
+        access.execute((level, pos) -> clearContainer(player, grid));
     }
 }

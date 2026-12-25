@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.level.Level;
 
@@ -96,8 +95,7 @@ public final class DroneItem extends Item {
             if (!level.isClientSide()) {
                 ItemStack initialDrone = drone.copyWithCount(1);
                 var opened = player.openMenu(new SimpleMenuProvider(
-                        (id, inventory, p) -> new DroneTableMenu(
-                                id, inventory, ContainerLevelAccess.NULL, initialDrone, true),
+                        (id, inventory, p) -> new DroneModuleMenu(id, inventory, initialDrone),
                         Component.literal("Модули дрона")));
                 if (opened.isPresent()) drone.shrink(1);
             }

@@ -11,6 +11,7 @@
     "W": "fpvdrone:wings_standard"
   },
   "result": {
-    "id": "fpvdrone:wings_glider"
+    "id": "fpvdrone:wings_glider",
+    "count": 2
   }
 }

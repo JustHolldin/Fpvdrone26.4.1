@@ -47,6 +47,8 @@ public final class FpvDroneClient implements ClientModInitializer {
                         payload.tnt(), payload.parts(), payload.charge()));
         MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN,
                 FpvDrone.tableMenu, DroneTableScreen::new);
+        MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN,
+                FpvDrone.moduleMenu, DroneModuleScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(Net.Boom.TYPE,
                 (payload, context) -> Explosions.add(payload));
         pitchForward = key("pitch_forward", InputConstants.KEY_UP);

@@ -92,7 +92,6 @@ final class DroneModel {
         if (fuel) engine(b, 0, -0.06f, 0.05f, power, throttle, spin);
         energy(b, parts, style, 0, 0.07f, 0.02f);
         stabilizers(b, parts, style, 0.04f, 0.13f);
-        nose(b, parts, style, 0.008f, -0.145f);
         camera(b, parts, 0, 0.065f, -0.12f);
         bay(b, parts, -0.07f, -0.04f);
         equipment(b, parts, 0, 0.095f, 0.025f);

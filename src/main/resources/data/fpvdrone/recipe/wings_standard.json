@@ -11,6 +11,7 @@
     "I": "minecraft:iron_ingot"
   },
   "result": {
-    "id": "fpvdrone:wings_standard"
+    "id": "fpvdrone:wings_standard",
+    "count": 2
   }
 }

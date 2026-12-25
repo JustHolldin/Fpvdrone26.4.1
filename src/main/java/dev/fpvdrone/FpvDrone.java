@@ -40,6 +40,7 @@ public final class FpvDrone implements ModInitializer {
     static Item fuelCanister, radioCell;
     static Block table;
     static MenuType<DroneTableMenu> tableMenu;
+    static MenuType<DroneModuleMenu> moduleMenu;
 
     static Item hull(int kind) {
         return ITEMS[kind];
@@ -86,6 +87,10 @@ public final class FpvDrone implements ModInitializer {
         Item tableItem = item("drone_table", p -> new BlockItem(table, p.useBlockDescriptionPrefix()));
         tableMenu = Registry.register(BuiltInRegistries.MENU, tableId,
                 new MenuType<>(DroneTableMenu::new, FeatureFlags.VANILLA_SET));
+        ResourceKey<net.minecraft.world.inventory.MenuType<?>> moduleKey =
+                ResourceKey.create(Registries.MENU, Identifier.fromNamespaceAndPath("fpvdrone", "drone_modules"));
+        moduleMenu = Registry.register(BuiltInRegistries.MENU, moduleKey,
+                new MenuType<>(DroneModuleMenu::new, FeatureFlags.VANILLA_SET));
 
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
             output.accept(tableItem);

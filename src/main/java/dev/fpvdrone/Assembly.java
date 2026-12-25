@@ -37,10 +37,26 @@ record Assembly(ItemStack result, List<ItemStack> removed) {
         float charge = DroneItem.charge(drone);
         List<ItemStack> removed = new ArrayList<>();
         boolean[] used = new boolean[Parts.SLOTS];
+        int wingCount = 0, wingValue = 0;
         for (ItemStack stack : others) {
             Item item = stack.getItem();
             if (item instanceof ModuleItem module) {
-                if (used[module.slot] || (module.slot == Parts.WINGS && kind == DroneStyle.QUAD)) return NOTHING;
+                if (module.slot == Parts.WINGS) {
+                    if (kind == DroneStyle.QUAD || wingCount == 2
+                            || wingCount > 0 && wingValue != module.value) return NOTHING;
+                    wingValue = module.value;
+                    wingCount++;
+                    if (wingCount == 2) {
+                        int old = Parts.get(parts, Parts.WINGS);
+                        if (old != 0) {
+                            removed.add(new ItemStack(FpvDrone.module(Parts.WINGS, old)));
+                            removed.add(new ItemStack(FpvDrone.module(Parts.WINGS, old)));
+                        }
+                        parts = Parts.set(parts, Parts.WINGS, wingValue);
+                    }
+                    continue;
+                }
+                if (used[module.slot] || kind == DroneStyle.QUAD && module.slot == Parts.NOSE) return NOTHING;
                 used[module.slot] = true;
                 int old = Parts.get(parts, module.slot);
                 if (old != 0) removed.add(new ItemStack(FpvDrone.module(module.slot, old)));
@@ -55,6 +71,7 @@ record Assembly(ItemStack result, List<ItemStack> removed) {
             if (!fits || charge >= 1) return NOTHING;
             charge = 1;
         }
+        if (wingCount == 1) return NOTHING;
         ItemStack result = drone.copyWithCount(1);
         if (DroneItem.tnt(result) > DroneItem.capacity(parts)) return NOTHING; // ТНТ не должен пропадать
         DroneItem.write(result, parts, DroneItem.tnt(result), charge);
